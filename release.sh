@@ -8,7 +8,7 @@
 #   ./release.sh deploy                         assemble, upload, verify live
 #   ./release.sh publish                        assemble, swap into PUBLISH_DIR, verify live
 #   ./release.sh devsite                        rebuild + publish the ttdev site only
-#   ./release.sh device [<id> beta|stable|clear] remote channel override (etr.5+)
+#   ./release.sh device [<id> beta|stable|clear] remote channel override (etr.6+)
 #   ./release.sh bench   <model>...             unpublished test builds per hardware model
 #   ./release.sh devcat                         rewrite the dev configurator's build catalogue
 #   ./release.sh status                         channels here vs. live site
@@ -91,6 +91,20 @@ repo_clean() {
 
 md5() { md5sum "$1" | cut -d' ' -f1; }
 
+# A build must keep every setting trackers have saved (routes, layout, update
+# channel...): renaming a saved entity or reordering a select's options resets
+# it on update, with no error anywhere. Checked against the firmware commit of
+# EVERY release, since any of them can still be running in the field.
+check_settings() {
+  local yaml="$1" src refs=()
+  for src in "$RELEASES"/*/SOURCE.txt; do
+    [ -f "$src" ] || continue
+    refs+=("$(awk '/^firmware repo:/ {print $3}' "$src")=$(basename "$(dirname "$src")")")
+  done
+  python3 "$HERE/settings_compat.py" "$FIRMWARE_REPO" "firmware/$yaml" "${refs[@]}" \
+    || die "settings check failed for $yaml (see above)"
+}
+
 channel_version() { [ -f "$CHANNELS/$1" ] && cat "$CHANNELS/$1" || true; }
 
 cmd_build() {
@@ -101,6 +115,7 @@ cmd_build() {
   need_site_url
   repo_clean "$FIRMWARE_REPO"
   repo_clean "$COMPONENT_REPO"
+  check_settings transit-tracker.yaml
 
   echo "== compiling $version against $SITE_URL"
   "$FIRMWARE_REPO/firmware/tools/build.sh" transit-tracker.yaml \
@@ -390,6 +405,7 @@ cmd_bench() {
   for model in "$@"; do [ -n "${MODEL_YAML[$model]:-}" ] || die "unknown model '$model' (models: ${!MODEL_YAML[*]})"; done
   repo_clean "$FIRMWARE_REPO"
   repo_clean "$COMPONENT_REPO"
+  for model in "$@"; do check_settings "${MODEL_YAML[$model]}"; done
   local fw yaml name ver src dest str sums=""
   fw="$(git -C "$FIRMWARE_REPO" rev-parse --short=7 HEAD)"
   for model in "$@"; do
@@ -462,7 +478,7 @@ print(f"== dev catalogue: {len(builds)} builds across {len(models)} models -> {o
 PY
 }
 
-# Remote update-channel override (firmware v3.3.2-etr.5+). A tracker reads
+# Remote update-channel override (firmware v3.3.2-etr.6+). A tracker reads
 # $SITE_URL/firmware/device/<id>.json every ~30 min and follows the channel it
 # names; it can change NOTHING else (trust model: transit-tracker
 # docs/remote-update-channel.md). <id> = the 12-hex device id the fleet

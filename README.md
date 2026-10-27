@@ -62,11 +62,11 @@ device  --(every few hours)-->  <SITE_URL>/firmware/manifest.json         (stabl
   manifest at the exact file beta ran; nothing is rebuilt.
 - Local builds report version `dev` and never auto-update.
 - The `SITE_URL` is **compiled into the firmware**. See "Changing the domain".
-- **From v3.3.2-etr.5:** a failed check is retried 5 min after boot, then
+- **From v3.3.2-etr.6:** a failed check is retried 5 min after boot, then
   5/10/20/40/60 min (±20 %) until one succeeds, instead of waiting 6 h; and a
-  channel change installs at once (before etr.5 it waited for a reboot).
+  channel change installs at once (before etr.6 it waited for a reboot).
 
-### Switching a tracker's channel remotely (etr.5 and later)
+### Switching a tracker's channel remotely (etr.6 and later)
 
 ```
 ./release.sh device <id> beta      # or stable
@@ -240,6 +240,14 @@ build from a browser (Chrome/Edge), with no toolchain.
   generation of Mike Kunicki's devices polls that shape on transit.kunicki.app
   and a 404 is what stops them updating. `release.sh` refuses a `dist/`
   containing it.
+- **Never lose a saved setting.** Routes, layout, update channel and the rest
+  live in flash and survive updates only if the new firmware asks for them by
+  the same key: the entity's `name` (or `id` when it has none), and for a select
+  the option's POSITION. `build` and `bench` run `settings_compat.py` against
+  the firmware commit of every release in `releases/` and refuse a rename, a
+  removal, a setting that stops being saved, or reordered/removed select
+  options (appending options and adding settings are fine). Override only with
+  `SETTINGS_BREAK_OK='<why>'`, and say what resets in that release's NOTES.md.
 - **Stable only gets what beta ran** (`promote` enforces it, except
   `--skip-beta` for rollbacks).
 - **The first install of a channel build is by USB.** Devices on older ETR
