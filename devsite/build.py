@@ -535,8 +535,8 @@ Transit Tracker <code>v3.3.2</code>, ETR build 4. The ETR number only ever goes 
 <code>dev</code> and never update themselves.</div>
 <h3 id="how-a-build-gets-here">How a build gets here</h3>
 <div class="grid steps3">
-  <div class="card"><div class="k">{icon("cpu")} 1. Bench</div>
-    <p class="small" style="margin:6px 0">On test units at ETR, installed by hand. Never offered to anyone. To leave the bench,
+  <div class="card"><div class="k">{icon("cpu")} 1. Alpha (bench)</div>
+    <p class="small" style="margin:6px 0">On test units at ETR, installed by hand. Never offered to anyone. To leave alpha,
     a build must pass all of these on the hardware it is for:</p>
     <ul class="small" style="margin:0;padding-left:1.1em">
       <li>Shows departures with correct colours and panel order</li>
@@ -551,7 +551,10 @@ Transit Tracker <code>v3.3.2</code>, ETR build 4. The ETR number only ever goes 
     <ul class="small" style="margin:0;padding-left:1.1em">
       <li>At least 7 days on beta</li>
       <li>At least 2 to 3 trackers running it</li>
-      <li>No problem reports and no unexplained disconnects</li>
+      <li>No problem reports</li>
+      <li>No more reboots per tracker per day than the same trackers had on the current stable build
+        (none at all, for trackers with no stable history). A tracker reboots itself after about 3–4 minutes
+        without a connection to the feed; ETR counts these from the feed server’s connection log.</li>
     </ul></div>
   <div class="card stable"><div class="k">{icon("check-circle-fill")} 3. Stable</div>
     <p class="small" style="margin:6px 0">Every tracker, including signs in businesses that nobody watches day to day.
