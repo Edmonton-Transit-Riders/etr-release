@@ -8,6 +8,7 @@
 #   ./release.sh deploy                         assemble, upload, verify live
 #   ./release.sh publish                        assemble, swap into PUBLISH_DIR, verify live
 #   ./release.sh devsite                        rebuild + publish the ttdev site only
+#   ./release.sh device [<id> beta|stable|clear] remote channel override (etr.5+)
 #   ./release.sh bench   <model>...             unpublished test builds per hardware model
 #   ./release.sh devcat                         rewrite the dev configurator's build catalogue
 #   ./release.sh status                         channels here vs. live site
@@ -332,6 +333,9 @@ cmd_publish() {
   # shellcheck disable=SC2012
   ls -1d "$PUBLISH_DIR"/site-* | sort | head -n -5 | xargs -r rm -rf
   verify_live
+  # Per-device channel overrides live beside the trees, not in them; re-sync
+  # so a rebuilt PUBLISH_DIR (restore, new host) gets them back.
+  mkdir -p "$PUBLISH_DIR/devices" && device_sync
   cmd_devsite
   cmd_devcat
 }
@@ -458,6 +462,72 @@ print(f"== dev catalogue: {len(builds)} builds across {len(models)} models -> {o
 PY
 }
 
+# Remote update-channel override (firmware v3.3.2-etr.5+). A tracker reads
+# $SITE_URL/firmware/device/<id>.json every ~30 min and follows the channel it
+# names; it can change NOTHING else (trust model: transit-tracker
+# docs/remote-update-channel.md). <id> = the 12-hex device id the fleet
+# dashboard shows. Source of record is channels/devices.json (commit it; every
+# change is also appended to channels/devices.log). The files are written to
+# PUBLISH_DIR/devices/, outside the site-<stamp> trees, which nginx serves at
+# /firmware/device/: a flip needs no publish and survives every publish. Device
+# ids stay out of history.log, which the public ttdev site reads.
+cmd_device() {
+  [ -n "${PUBLISH_DIR:-}" ] || die "PUBLISH_DIR is not set in channel.conf"
+  local db="$CHANNELS/devices.json"
+  if [ $# -eq 0 ]; then
+    [ -f "$db" ] && python3 -c 'import json,sys
+d=json.load(open(sys.argv[1]))
+print("\n".join(f"  {k}  {v}" for k,v in sorted(d.items())) or "  (no overrides)")' "$db" || echo "  (no overrides)"
+    return 0
+  fi
+  [ $# -eq 2 ] || die "usage: release.sh device <12-hex id> beta|stable|clear"
+  local id="$1" ch="$2"
+  [[ "$id" =~ ^[0-9a-f]{12}$ ]] || die "device id must be 12 lowercase hex characters (the dashboard id), got '$id'"
+  case "$ch" in beta|stable|clear) ;; *) die "channel must be beta, stable or clear" ;; esac
+  mkdir -p "$CHANNELS" "$PUBLISH_DIR/devices"
+  local was
+  was="$(python3 - "$db" "$id" "$ch" <<'PY'
+import json, os, sys
+db, dev, ch = sys.argv[1:4]
+d = json.load(open(db)) if os.path.exists(db) else {}
+print(d.get(dev, "none"))
+if ch == "clear":
+    d.pop(dev, None)
+else:
+    d[dev] = ch
+with open(db + ".tmp", "w") as f:
+    json.dump(dict(sorted(d.items())), f, indent=2); f.write("\n")
+os.replace(db + ".tmp", db)
+PY
+)"
+  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $id ${was} -> $ch" >> "$CHANNELS/devices.log"
+  device_sync
+  echo "$id: ${was} -> $ch. Trackers pick this up within ~30 min. Commit channels/devices.json and devices.log."
+}
+
+# Make PUBLISH_DIR/devices/ match channels/devices.json exactly: one file per
+# override, written atomically, nothing else left behind.
+device_sync() {
+  python3 - "$CHANNELS/devices.json" "$PUBLISH_DIR/devices" <<'PY'
+import json, os, re, sys
+db, out = sys.argv[1:3]
+d = json.load(open(db)) if os.path.exists(db) else {}
+want = set()
+for dev, ch in d.items():
+    assert re.fullmatch(r"[0-9a-f]{12}", dev) and ch in ("beta", "stable"), (dev, ch)
+    name = dev + ".json"; want.add(name)
+    tmp = os.path.join(out, "." + name + ".tmp")
+    with open(tmp, "w") as f:
+        json.dump({"channel": ch}, f); f.write("\n")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, os.path.join(out, name))
+for name in os.listdir(out):
+    if re.fullmatch(r"[0-9a-f]{12}\.json", name) and name not in want:
+        os.remove(os.path.join(out, name))
+print(f"  {len(want)} override(s) live in {out}")
+PY
+}
+
 case "${1:-}" in
   build)    shift; cmd_build "$@" ;;
   promote)  shift; cmd_promote "$@" ;;
@@ -468,5 +538,6 @@ case "${1:-}" in
   bench)    shift; cmd_bench "$@" ;;
   devcat)   cmd_devcat ;;
   status)   cmd_status ;;
+  device)   shift; cmd_device "$@" ;;
   *) sed -n '2,10p' "$0"; exit 1 ;;
 esac

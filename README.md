@@ -62,6 +62,31 @@ device  --(every few hours)-->  <SITE_URL>/firmware/manifest.json         (stabl
   manifest at the exact file beta ran; nothing is rebuilt.
 - Local builds report version `dev` and never auto-update.
 - The `SITE_URL` is **compiled into the firmware**. See "Changing the domain".
+- **From v3.3.2-etr.5:** a failed check is retried 5 min after boot, then
+  5/10/20/40/60 min (±20 %) until one succeeds, instead of waiting 6 h; and a
+  channel change installs at once (before etr.5 it waited for a reboot).
+
+### Switching a tracker's channel remotely (etr.5 and later)
+
+```
+./release.sh device <id> beta      # or stable
+./release.sh device <id> clear     # hand control back to the device
+./release.sh device                # list overrides
+```
+
+`<id>` is the 12-hex id the fleet dashboard shows. The tracker reads
+`<SITE_URL>/firmware/device/<id>.json` every ~30 min (sooner after a failed
+fetch) and sets its Update Channel to match; with Auto-Update on it then
+installs that channel's build right away. While a file exists it wins over a
+change made on the device; `clear` leaves the device on whatever it was last
+set to. It can change **only** the channel (trust model:
+`transit-tracker/docs/remote-update-channel.md`). Trackers on etr.4 or older
+never read the file.
+
+`channels/devices.json` is the source of record (commit it, with
+`channels/devices.log`); the served files in `PUBLISH_DIR/devices/` are
+regenerated from it by every `device` and `publish` run. nginx serves that
+directory at `/firmware/device/` (`location ^~ /firmware/device/`, no-store).
 
 Versions are `v<upstream>-etr.<n>`, e.g. `v3.3.2-etr.3`. `n` only ever goes up,
 including across upstream bumps (`v3.3.2-etr.7` → `v3.4.0-etr.8`). The
