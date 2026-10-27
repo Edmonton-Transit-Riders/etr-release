@@ -1,0 +1,8 @@
+version:        v3.3.2-etr.5
+built:          2026-10-27T16:03:55Z on piccadilly
+site_url:       https://updates.edmontontransitriders.org
+firmware repo:  6f6d0681a78f76df378ff7cfeb69bc7cccba2c49 (hotfix/etr.5)
+component repo: ea37b4ea4d5250f716b6b485fe772620d40fb679 (hotfix/etr.5)
+esphome image:  ghcr.io/esphome/esphome:2026.9.1
+factory md5:    a5ba4880fc85ac9394c3a8c91af6d7d0
+ota md5:        ad86912a2901b3edffa81636e6ff9774
