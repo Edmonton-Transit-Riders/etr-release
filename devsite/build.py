@@ -215,7 +215,7 @@ def load_changelog(component):
 
 # ------------------------------------------------------------------- pages --
 
-NAV = [("index", "Overview"), ("firmware", "Firmware"), ("configurator", "Configurator"),
+NAV = [("index", "Overview"), ("map", "Where to see one"), ("firmware", "Firmware"), ("configurator", "Configurator"),
        ("feeds", "Feeds"), ("beta", "Beta program")]
 COMPONENT_NAMES = {"firmware": "Firmware", "configurator": "Configurator", "feeds": "Feeds"}
 STATUS_LABEL = {"stable": "Stable", "beta": "Beta", "superseded": "Superseded",
@@ -289,7 +289,29 @@ ol.steps{padding-left:1.3em}ol.steps li{margin:6px 0}
 footer{border-top:1px solid var(--line);margin-top:30px}
 footer .in{max-width:980px;margin:0 auto;padding:18px 16px 28px;color:var(--muted);font-size:.84rem}
 footer p{margin:4px 0}
-@media (max-width:560px){.bar .rule,.bar .sub{display:none}nav li.ext,nav li.ext~li{display:none}.feed li{grid-template-columns:1fr}.rel{padding:2px 14px 12px}}
+#map{height:440px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:14px 0}
+.mk{width:16px;height:16px;border-radius:50%;background:var(--etr);border:2px solid #fff;box-shadow:0 0 0 4px rgba(91,140,255,.35),0 0 12px var(--etr);cursor:pointer;padding:0}
+#map .maplibregl-popup-content{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px 30px 12px 14px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#map .maplibregl-popup-content strong{display:block;font-size:15px}
+#map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,#map .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,#map .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip{border-top-color:var(--panel2)}
+#map .maplibregl-popup-anchor-top .maplibregl-popup-tip,#map .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,#map .maplibregl-popup-anchor-top-right .maplibregl-popup-tip{border-bottom-color:var(--panel2)}
+#map .maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:var(--panel2)}
+#map .maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:var(--panel2)}
+#map .maplibregl-popup-close-button{color:var(--muted);font-size:20px;width:28px;height:28px;right:2px;top:2px}
+#map .maplibregl-popup-close-button:hover{color:var(--text);background:transparent}
+#map .addr{color:var(--muted);font-size:.84rem;margin-top:2px}
+.dir{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dir a{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:#0b0d1a;color:var(--text);text-decoration:none;font-size:.82rem;white-space:nowrap}
+.dir a:hover,.dir a:focus-visible{border-color:var(--etr);color:#fff}
+.dir .bi{color:var(--etr)}
+#map .dir{flex-direction:column;align-items:stretch}#map .dir a{justify-content:flex-start}
+.sites{list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.sites li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start}
+.sites li .bi{color:var(--etr);margin-top:3px}
+.sites button{all:unset;cursor:pointer;font-weight:600;color:var(--text)}
+.sites button:hover,.sites button:focus-visible{color:var(--etr);text-decoration:underline}
+.sites .addr{color:var(--muted);font-size:.86rem}
+@media (max-width:560px){#map{height:340px}.bar .rule,.bar .sub{display:none}nav li.ext,nav li.ext~li{display:none}.feed li{grid-template-columns:1fr}.rel{padding:2px 14px 12px}}
 """
 
 
@@ -636,11 +658,81 @@ over USB, from <a href="https://configurator.edmontontransitriders.org/setup">In
 
     notfound = """<h2>Page not found</h2><p>Try the <a href="/">overview</a>.</p>"""
 
+    # Public venues from /live/sites.json (ttdash/collect.py: trackers ticked
+    # "ETR public", name + address + coordinates only). The list works without
+    # the map; nginx gives this page alone a CSP that allows cdnjs + tiles.
+    where = f"""<h2>Where to see a Transit Tracker</h2>
+<p class="lede">These businesses and organizations host an Edmonton Transit Riders Transit Tracker where the public can see it.
+Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#business">Tell us you'd like to host one</a>.</p>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css" integrity="sha384-K282sW/zFjTkrjR/+yr1H+gCukuy4OEYrkXRybV88g7pk+kZZYpNV6SAV59NcgFg" crossorigin="anonymous">
+<div id="map" role="region" aria-label="Map of public Transit Tracker locations"></div>
+<ul class="sites" id="sites"><li class="muted">Loading locations…</li></ul>
+<p class="muted small">Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by <a href="https://openfreemap.org">OpenFreeMap</a>.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js" integrity="sha384-KKgyz2mG25bKJ1O2PyqTJPlAF8Kw2BpDmsLTNBXslICOBvhTAyF5F0XhLWF2ZovY" crossorigin="anonymous"></script>
+<script>
+(function(){{
+  var PIN={json.dumps(icon("geo-alt-fill"))}, APPLE={json.dumps(icon("apple"))}, GOOGLE={json.dumps(icon("google"))};
+  // Apple/Google Maps buttons: the dashboard's pasted links, or a search the
+  // collector built. Only https links are ever turned into anchors.
+  function dirLinks(s){{
+    var d=document.createElement('div'); d.className='dir';
+    [['apple_maps','Apple Maps',APPLE],['google_maps','Google Maps',GOOGLE]].forEach(function(x){{
+      var u=s[x[0]]; if(!u||u.indexOf('https://')!==0) return;
+      var a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener noreferrer';
+      a.innerHTML=x[2]; a.appendChild(document.createTextNode(x[1]));
+      a.setAttribute('aria-label',x[1]+': '+s.name);
+      d.appendChild(a);
+    }});
+    return d;
+  }}
+  var list=document.getElementById('sites'), map=null, markers=[];
+  try{{
+    map=new maplibregl.Map({{container:'map',style:'https://tiles.openfreemap.org/styles/dark',
+      center:[-113.4938,53.5461],zoom:11,attributionControl:{{compact:true}},cooperativeGestures:true}});
+    map.addControl(new maplibregl.NavigationControl({{showCompass:false}}),'top-right');
+  }}catch(e){{document.getElementById('map').hidden=true;map=null;}}
+  function popup(s){{
+    var d=document.createElement('div'), b=document.createElement('strong'); b.textContent=s.name; d.appendChild(b);
+    if(s.address){{var a=document.createElement('div'); a.className='addr'; a.textContent=s.address; d.appendChild(a);}}
+    d.appendChild(dirLinks(s));
+    return new maplibregl.Popup({{offset:14,closeButton:true,maxWidth:'240px'}}).setDOMContent(d);
+  }}
+  fetch('/live/sites.json',{{cache:'no-store'}}).then(function(r){{if(!r.ok)throw 0;return r.json();}}).then(function(d){{
+    list.textContent='';
+    if(!d.sites.length){{list.innerHTML='<li class="muted">No public locations yet.</li>';return;}}
+    var bounds=map&&new maplibregl.LngLatBounds();
+    d.sites.forEach(function(s,i){{
+      var li=document.createElement('li'); li.innerHTML=PIN;
+      var w=document.createElement('div'), n=document.createElement('button'); n.type='button'; n.textContent=s.name; w.appendChild(n);
+      if(s.address){{var a=document.createElement('div'); a.className='addr'; a.textContent=s.address; w.appendChild(a);}}
+      w.appendChild(dirLinks(s)); li.appendChild(w); list.appendChild(li);
+      if(!map) return;
+      var el=document.createElement('button'); el.type='button'; el.className='mk'; el.setAttribute('aria-label',s.name);
+      var pop=popup(s);
+      // Open popups sit above their pin: re-centre a little below the pin so
+      // the whole popup is on screen, even at a phone's edge.
+      pop.on('open',function(){{map.easeTo({{center:[s.lon,s.lat],offset:[0,90],duration:300}});}});
+      var m=new maplibregl.Marker({{element:el}}).setLngLat([s.lon,s.lat]).setPopup(pop).addTo(map);
+      markers.push(m); bounds.extend([s.lon,s.lat]);
+      n.onclick=function(){{
+        markers.forEach(function(o){{if(o!==m&&o.getPopup().isOpen())o.togglePopup();}});
+        if(!m.getPopup().isOpen())m.togglePopup();
+        map.flyTo({{center:[s.lon,s.lat],zoom:15,offset:[0,90]}});
+        document.getElementById('map').scrollIntoView({{behavior:'smooth',block:'center'}});
+      }};
+    }});
+    if(map&&d.sites.length>1) map.fitBounds(bounds,{{padding:60,maxZoom:14,duration:0}});
+    else if(map) map.jumpTo({{center:[d.sites[0].lon,d.sites[0].lat],zoom:14}});
+  }}).catch(function(){{list.innerHTML='<li class="muted">Locations are unavailable right now.</li>';}});
+}})();
+</script>"""
+
     if os.path.exists(out):
         shutil.rmtree(out)
     os.makedirs(out)
     pages = {
         "index": ("Transit Tracker development · ETR", overview, True),
+        "map": ("Where to see one · ETR Transit Tracker", where, False),
         "firmware": ("Firmware releases · ETR Transit Tracker", firmware, False),
         "configurator": ("Configurator changelog · ETR Transit Tracker", configurator, False),
         "feeds": ("Feeds changelog · ETR Transit Tracker", feeds, False),
