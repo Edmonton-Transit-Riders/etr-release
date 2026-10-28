@@ -350,7 +350,7 @@ def page(name, title, body, counts_js=False):
 </head>
 <body>
 <header><div class="bar">
-  <a href="/"><img src="/etr-logo.svg" alt="Edmonton Transit Riders" width="213" height="34"></a>
+  <a href="/"><img src="/etr-logo.svg?v=2" alt="Edmonton Transit Riders" width="213" height="34"></a>
   <span class="rule"></span>
   <div><h1>Transit Tracker development</h1><div class="sub">Releases, beta builds and what changed</div></div>
 </div></header>
