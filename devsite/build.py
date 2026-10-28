@@ -311,7 +311,7 @@ footer p{margin:4px 0}
 .sites button{all:unset;cursor:pointer;font-weight:600;color:var(--text)}
 .sites button:hover,.sites button:focus-visible{color:var(--etr);text-decoration:underline}
 .sites .addr{color:var(--muted);font-size:.86rem}
-@media (max-width:560px){#map{height:340px}.bar .rule,.bar .sub{display:none}nav li.ext,nav li.ext~li{display:none}.feed li{grid-template-columns:1fr}.rel{padding:2px 14px 12px}}
+@media (max-width:560px){#map{height:340px}.bar .rule,.bar .sub{display:none}.bar img{height:28px}nav li.ext,nav li.ext~li{display:none}.feed li{grid-template-columns:1fr}.rel{padding:2px 14px 12px}}
 """
 
 
@@ -350,7 +350,7 @@ def page(name, title, body, counts_js=False):
 </head>
 <body>
 <header><div class="bar">
-  <a href="/"><img src="/etr-logo.svg" alt="Edmonton Transit Riders" width="111" height="34"></a>
+  <a href="/"><img src="/etr-logo.svg" alt="Edmonton Transit Riders" width="213" height="34"></a>
   <span class="rule"></span>
   <div><h1>Transit Tracker development</h1><div class="sub">Releases, beta builds and what changed</div></div>
 </div></header>
