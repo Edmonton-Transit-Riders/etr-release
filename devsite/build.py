@@ -283,6 +283,10 @@ dl.facts dt{color:var(--muted)}dl.facts dd{margin:0;min-width:0;overflow-wrap:an
 .bars .n{text-align:right;font-variant-numeric:tabular-nums}
 .callout{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:14px 0}
 .callout.warn{border-color:#4d3b12}
+.cta{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--led);border-radius:10px;padding:12px 16px;margin:14px 0;color:var(--text);text-decoration:none;max-width:68ch}
+.cta:hover,.cta:focus-visible{border-color:var(--etr);color:var(--text);background:#20275a}
+.cta>.bi{width:1.5em;height:1.5em;color:var(--etr)}
+.cta>span{display:flex;flex-direction:column;gap:2px}
 .links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0}
 .links a{display:inline-flex;align-items:center;gap:6px}
 ol.steps{padding-left:1.3em}ol.steps li{margin:6px 0}
@@ -511,6 +515,9 @@ def build(out):
 stops. <a href="https://edmontontransitriders.org/">Edmonton Transit Riders</a> builds and runs its own version
 for signs in homes, shops and community spaces (<a href="https://edmontontransitriders.org/transittracker/">find out
 more or get one</a>). This page tracks what’s being released, what’s in testing, and what changed.</p>
+<a class="cta" href="https://configurator.edmontontransitriders.org/wificheck">{icon("wifi")}
+  <span><strong>Thinking of getting one? Check your Wi-Fi first</strong>
+  <span class="small muted">A five-minute test in your browser shows whether a tracker can use your network.</span></span></a>
 
 <script type="application/json" id="channels">{json.dumps(channels)}</script>
 <div class="grid">
