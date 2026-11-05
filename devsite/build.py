@@ -216,7 +216,115 @@ def load_changelog(component):
 # ------------------------------------------------------------------- pages --
 
 NAV = [("index", "Overview"), ("map", "Where to see one"), ("firmware", "Firmware"), ("configurator", "Configurator"),
-       ("feeds", "Feeds"), ("beta", "Beta program")]
+       ("feeds", "Feeds"), ("beta", "Beta program"), ("print", "Print a frame")]
+
+# Print files for the residential frame, served from devsite/print/ (committed
+# copies; the Bambu project files had the author's Bambu account id blanked).
+# Status words are reader-facing: say only what has been printed.
+PRINT_FILES = [
+    ("etr-residential-frame_bambu-0.4-nozzle_10-up.3mf", "Bambu Lab, 0.4 mm nozzle, 10 frames",
+     "Bambu Studio project for the A1 (256 mm bed): 0.20 mm layers, slowdown already turned off. "
+     "The plate ETR used for its 2026 production run.", "Used in production"),
+    ("etr-residential-frame_bambu-0.6-nozzle_10-up.3mf", "Bambu Lab, 0.6 mm nozzle, 10 frames",
+     "Same plate for a 0.6 mm nozzle: 0.30 mm layers, gyroid infill, and a small bevel at the bed "
+     "edge so the brim peels off cleanly.", "Being test-printed"),
+    ("etr-residential-frame_prusa_6-up.3mf", "Prusa, 6 frames",
+     "Six frames placed for a Prusa MK4S, CORE One or XL bed. Holds the parts only; "
+     "enter the settings below in PrusaSlicer.", "Not yet test-printed"),
+    ("etr-residential-frame_single.stl", "One frame (STL)",
+     "A single frame already standing in its print orientation, for any other printer or slicer.", ""),
+]
+
+
+def print_body():
+    rows = []
+    for fn, label, desc, status in PRINT_FILES:
+        p = os.path.join(HERE, "print", fn)
+        size = os.path.getsize(p) / 1e6
+        pill = f' <span class="pill">{esc(status)}</span>' if status else ""
+        rows.append(f"""<div class="card">
+<div class="k">{icon("download")} {esc(fn.rsplit(".", 1)[1].upper())} · {size:.1f} MB</div>
+<h3 style="margin:4px 0"><a href="/print/{esc(fn)}" download>{esc(label)}</a>{pill}</h3>
+<p class="small" style="margin:4px 0">{esc(desc)}</p>
+<details><summary>SHA-256</summary><code>{sha256(p)}</code></details>
+</div>""")
+    return f"""<h2>Print a residential frame</h2>
+<p class="lede">The residential Transit Tracker frame is a single printed part. It holds two 64×32 P2.5 LED panels
+side by side and hangs portrait from two keyholes on the wall. It prints standing on its edge with no supports, about
+36 × 115 mm on the bed and 203 mm tall.</p>
+
+<div class="callout warn"><p style="margin:0">{icon("exclamation-triangle-fill")} <strong>Print one frame before a full plate.</strong>
+The fits (the M3 screws into the panels’ brass inserts, the panel pocket and the keyholes) have been checked on a Bambu Lab A1.
+Another printer can come out slightly tighter or looser. Delete all but one frame in your slicer, print it, check a panel
+fits, then print the plate. A failed 10-frame plate costs about 36 hours of printing.</p></div>
+
+<h2>Files</h2>
+<div class="grid">{"".join(rows)}</div>
+<p class="small muted">Leave the frames standing the way they are in the file. Don’t use auto-orient or “lay on face”: lying flat,
+the frame needs a lot of support.</p>
+
+<h2>Which file for your printer</h2>
+<dl class="facts">
+<dt>Bambu Lab A1 / P1 / X1</dt><dd>Either Bambu file. Use the 0.4 file unless you have a 0.6 mm nozzle fitted.</dd>
+<dt>Bambu Lab X2D</dt><dd>Either Bambu file. The X2D has the same 256 mm bed, so the plate fits as-is.
+See <a href="#x2d">Bambu Lab X2D</a>.</dd>
+<dt>Prusa MK4S, CORE One, XL</dt><dd>The Prusa file. It is laid out for the MK4S bed (250 × 210 mm, 220 mm tall), the smallest
+of the three. Not the MINI: its bed is too short for a 203 mm frame.</dd>
+<dt>Anything else</dt><dd>The STL. You need at least 210 mm of build height.</dd>
+</dl>
+
+<h2 id="slowdown">The filament slowdown setting (stops a glossy top)</h2>
+<p class="lede">The top 25 mm of the frame is a narrow tongue. Each of those layers takes a second or two, so the
+filament’s minimum-layer-time cooling slows the printer to a crawl there. <strong>Matte PLA turns glossy when it’s laid
+slowly</strong>, and the top of the frame comes out shiny. The fix is in the filament settings, not the model.
+Fans stay as they are.</p>
+
+<h3>Bambu Studio and OrcaSlicer</h3>
+<ol class="steps">
+<li>Open the filament’s settings (the edit icon next to the filament) and turn on <strong>Advanced</strong>. The setting is hidden without it.</li>
+<li>Go to the <strong>Cooling</strong> tab.</li>
+<li>Untick <strong>Slow printing down for better layer cooling</strong>. Or, if you’d rather keep it,
+lower its <strong>Layer time</strong> to about 2 s.</li>
+<li>Save it as your own preset (ETR’s is called “PLA Matte – no slowdown”) so you don’t have to do this again.</li>
+</ol>
+<p class="small muted">The two Bambu files already have this turned off on the filament the frames use (filament 3). It’s
+saved in the project, but Bambu Studio drops it when you switch to a different printer. Check it after any printer change.</p>
+
+<h3>PrusaSlicer</h3>
+<ol class="steps">
+<li>Switch to <strong>Expert</strong> mode (top right).</li>
+<li><strong>Filament Settings</strong> tab, then <strong>Cooling</strong>.</li>
+<li>Set <strong>Slow down if layer print time is below</strong> to about 2 s.</li>
+<li>Save the filament preset under a new name.</li>
+</ol>
+<p class="small muted">Check the result in the slicer’s preview with the colour scheme set to speed. The top of the frame should
+print at about the same speed as the rest.</p>
+
+<h2>Settings at a glance</h2>
+<p class="small muted">Already set in the Bambu files. Enter them by hand for PrusaSlicer or the STL.</p>
+<dl class="facts">
+<dt>Material</dt><dd>PLA (ETR prints matte PLA at 220 °C on a textured PEI plate)</dd>
+<dt>Layer height</dt><dd>0.20 mm with a 0.4 nozzle, 0.30 mm with a 0.6 nozzle</dd>
+<dt>Walls / infill</dt><dd>2 walls, 15 % infill. Gyroid is best (the 0.4 file uses grid).</dd>
+<dt>Supports</dt><dd>Off</dd>
+<dt>Brim</dt><dd>5 mm, outer only. Gap to the part (Bambu: <em>Brim-object gap</em>; PrusaSlicer: <em>Brim separation gap</em>):
+0.1 mm with a 0.4 nozzle, 0.3 mm with a 0.6 nozzle. At 0.6, a 0.1 mm gap fused the brim to the frame.</dd>
+<dt>Spacing</dt><dd>About 3 mm between frames, so the brims merge into one</dd>
+<dt>Filament slowdown</dt><dd>Off, or about 2 s. See <a href="#slowdown">above</a>.</dd>
+</dl>
+
+<h2 id="x2d">Bambu Lab X2D</h2>
+<ol class="steps">
+<li>Open one of the Bambu files and switch the printer to the X2D with the matching nozzle size. When asked, keep the project’s settings.</li>
+<li>Print everything on <strong>one nozzle</strong>. The frame is one colour, and using both nozzles makes the bed narrower.</li>
+<li>Redo the <a href="#slowdown">filament slowdown setting</a>. The printer switch resets the filament preset.</li>
+<li>Leave the door and top lid open for PLA, or the heat inside the enclosure can clog the nozzle.</li>
+</ol>
+
+<h2>Credits</h2>
+<p class="small">Based on the Transit Tracker frame by <a href="https://github.com/EastsideUrbanism/transit-tracker">Eastside Urbanism</a>,
+used with their permission. Thickened one-piece residential version by Mike Kunicki. Wood-frame version by Max Amerongen.</p>
+"""
 COMPONENT_NAMES = {"firmware": "Firmware", "configurator": "Configurator", "feeds": "Feeds"}
 STATUS_LABEL = {"stable": "Stable", "beta": "Beta", "superseded": "Superseded",
                 "withdrawn": "Withdrawn", "built": "Built, not released"}
@@ -665,6 +773,8 @@ over USB, from <a href="https://configurator.edmontontransitriders.org/setup">In
 
     notfound = """<h2>Page not found</h2><p>Try the <a href="/">overview</a>.</p>"""
 
+    printpage = print_body()
+
     # Public venues from /live/sites.json (ttdash/collect.py: trackers ticked
     # "ETR public", name + address + coordinates only). The list works without
     # the map; nginx gives this page alone a CSP that allows cdnjs + tiles.
@@ -744,6 +854,7 @@ Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#
         "configurator": ("Configurator changelog · ETR Transit Tracker", configurator, False),
         "feeds": ("Feeds changelog · ETR Transit Tracker", feeds, False),
         "beta": ("Beta program · ETR Transit Tracker", beta, False),
+        "print": ("Print a frame · ETR Transit Tracker", printpage, False),
         "404": ("Not found · ETR Transit Tracker", notfound, False),
     }
     for name, (title, body, js) in pages.items():
@@ -751,6 +862,7 @@ Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#
             f.write(page(name, title, body, counts_js=js))
     for asset in ("etr-logo.svg", "favicon.svg"):
         shutil.copy(os.path.join(HERE, asset), out)
+    shutil.copytree(os.path.join(HERE, "print"), os.path.join(out, "print"))
 
     # ------------------------------------------------ machine-readable feeds --
     generated = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

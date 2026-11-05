@@ -1,1 +1,3 @@
 *.bin binary
+*.3mf binary
+*.stl binary
