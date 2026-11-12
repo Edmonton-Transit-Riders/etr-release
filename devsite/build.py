@@ -215,7 +215,7 @@ def load_changelog(component):
 
 # ------------------------------------------------------------------- pages --
 
-NAV = [("index", "Overview"), ("map", "Where to see one"), ("firmware", "Firmware"), ("configurator", "Configurator"),
+NAV = [("index", "Overview"), ("firmware", "Firmware"), ("configurator", "Configurator"),
        ("feeds", "Feeds"), ("beta", "Beta program"), ("print", "Print a frame")]
 
 # Print files for the residential frame, served from devsite/print/ (committed
@@ -395,6 +395,13 @@ dl.facts dt{color:var(--muted)}dl.facts dd{margin:0;min-width:0;overflow-wrap:an
 .cta:hover,.cta:focus-visible{border-color:var(--etr);color:var(--text);background:#20275a}
 .cta>.bi{width:1.5em;height:1.5em;color:var(--etr)}
 .cta>span{display:flex;flex-direction:column;gap:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px 24px;margin:22px 0 0;align-items:start}
+.hero-main>.lede{margin-top:0}.hero .cta{max-width:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 0}
+.hero .note{margin:12px 0 0}
+.card.live .bars li{margin:3px 0}.card.live .bars .track{height:5px}
+@media (max-width:760px){.hero{grid-template-columns:1fr}}
+@media (max-width:400px){.pair{grid-template-columns:1fr}}
 .links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0}
 .links a{display:inline-flex;align-items:center;gap:6px}
 ol.steps{padding-left:1.3em}ol.steps li{margin:6px 0}
@@ -619,29 +626,33 @@ def build(out):
         f'{"<br><span class=small>" + inline(s["summary"]) + "</span>" if s["summary"] else ""}</span></li>'
         for s in stream[:10])
     overview = f"""
-<p class="lede" style="margin-top:22px">Transit Tracker is an LED sign that shows live departure times for nearby
+<div class="hero">
+<div class="hero-main">
+<p class="lede">Transit Tracker is an LED sign that shows live departure times for nearby
 stops. <a href="https://edmontontransitriders.org/">Edmonton Transit Riders</a> builds and runs its own version
 for signs in homes, shops and community spaces (<a href="https://edmontontransitriders.org/transittracker/">find out
 more or get one</a>). This page tracks what’s being released, what’s in testing, and what changed.</p>
 <a class="cta" href="https://configurator.edmontontransitriders.org/wificheck">{icon("wifi")}
   <span><strong>Thinking of getting one? Check your Wi-Fi first</strong>
   <span class="small muted">A five-minute test in your browser shows whether a tracker can use your network.</span></span></a>
-
-<script type="application/json" id="channels">{json.dumps(channels)}</script>
-<div class="grid">
+<div class="pair">
   <div class="card stable"><div class="k">{icon("check-circle-fill")} Stable firmware</div>
     <div class="v"><a href="/firmware#{esc(stable_v)}" style="color:inherit">{esc(stable_v or "none")}</a></div>
     <div class="small muted">{"since " + long_date(stable_at) if stable_at else ""}</div></div>
   <div class="card beta"><div class="k">{icon("bug")} Beta firmware</div>
     <div class="v"><a href="/firmware#{esc(beta_v)}" style="color:inherit">{esc(beta_v or "none")}</a></div>
     <div class="small muted">{esc(beta_note)}</div></div>
+</div>
+<p class="small muted note">The connected count covers every tracker on ETR’s data servers, including ones running
+stock upstream firmware. No locations or device details are published.</p>
+</div>
   <div class="card live" id="live"><div class="k">{icon("broadcast")} Trackers connected now</div>
     <div class="v" id="live-n">&ndash;</div>
     <div class="small muted" id="live-when">Loading&hellip;</div>
-    <ul class="bars" id="live-bars"></ul></div>
+    <ul class="bars" id="live-bars"></ul>
 </div>
-<p class="small muted">The count covers every tracker connected to ETR’s data servers, including ones running
-stock upstream firmware. No locations or device details are published.</p>
+</div>
+<script type="application/json" id="channels">{json.dumps(channels)}</script>
 
 <h2>Recent changes</h2>
 <ul class="feed">{recent}</ul>
@@ -777,8 +788,9 @@ over USB, from <a href="https://configurator.edmontontransitriders.org/setup">In
 
     # Public venues from /live/sites.json (ttdash/collect.py: trackers ticked
     # "ETR public", name + address + coordinates only). The list works without
-    # the map; nginx gives this page alone a CSP that allows cdnjs + tiles.
-    where = f"""<h2>Where to see a Transit Tracker</h2>
+    # the map. Part of the overview since 2026-11-12 (/map 301s to /#where);
+    # nginx gives / and /index.html a CSP that allows cdnjs + tiles.
+    where = f"""<h2 id="where">Where to see one</h2>
 <p class="lede">These businesses and organizations host an Edmonton Transit Riders Transit Tracker where the public can see it.
 Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#business">Tell us you'd like to host one</a>.</p>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css" integrity="sha384-K282sW/zFjTkrjR/+yr1H+gCukuy4OEYrkXRybV88g7pk+kZZYpNV6SAV59NcgFg" crossorigin="anonymous">
@@ -848,8 +860,8 @@ Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#
         shutil.rmtree(out)
     os.makedirs(out)
     pages = {
-        "index": ("Transit Tracker development · ETR", overview, True),
-        "map": ("Where to see one · ETR Transit Tracker", where, False),
+        "index": ("Transit Tracker development · ETR",
+                  overview.replace("\n<h2>Recent changes</h2>", "\n" + where + "\n\n<h2>Recent changes</h2>", 1), True),
         "firmware": ("Firmware releases · ETR Transit Tracker", firmware, False),
         "configurator": ("Configurator changelog · ETR Transit Tracker", configurator, False),
         "feeds": ("Feeds changelog · ETR Transit Tracker", feeds, False),
