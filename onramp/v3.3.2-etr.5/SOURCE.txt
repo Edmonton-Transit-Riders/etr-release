@@ -1,0 +1,9 @@
+version:        v3.3.2-etr.5 (ALPHA ON-RAMP: etr.5 + the Alpha update channel; USB only, never in a manifest)
+built:          2026-11-14T04:21:42Z on piccadilly
+site_url:       https://updates.edmontontransitriders.org
+firmware repo:  5c237ab8dbad2a82cabe6ee98a3aa8fce8bcd2d4 (alpha-onramp/etr.5 = hotfix/etr.5 6f6d068 + one commit)
+component repo: ea37b4ea4d5250f716b6b485fe772620d40fb679 (same as etr.5)
+esphome image:  ghcr.io/esphome/esphome:2026.9.1
+factory md5:    499891a0ab3e794039e43e635a9e0d6d
+ota md5:        7a58ddaaa69d09611d31f27bebc1e55c
+after flashing: set Update Channel to Alpha (the dev configurator does), or it follows Stable.

@@ -3,12 +3,12 @@
 # and deploy the configurator + firmware to Cloudflare Pages as one site.
 #
 #   ./release.sh build   <version> <notes.md>   compile + archive a release
-#   ./release.sh promote <version> beta|stable  point a channel at a release
+#   ./release.sh promote <version> alpha|beta|stable  point a channel at a release
 #   ./release.sh assemble                       build dist/ (no network writes)
 #   ./release.sh deploy                         assemble, upload, verify live
 #   ./release.sh publish                        assemble, swap into PUBLISH_DIR, verify live
 #   ./release.sh devsite                        rebuild + publish the ttdev site only
-#   ./release.sh device [<id> beta|stable|clear] remote channel override (etr.6+)
+#   ./release.sh device [<id> alpha|beta|stable|clear] remote channel override (etr.6+)
 #   ./release.sh bench   <model>...             unpublished test builds per hardware model
 #   ./release.sh devcat                         rewrite the dev configurator's build catalogue
 #   ./release.sh status                         channels here vs. live site
@@ -25,8 +25,11 @@
 #   * Filenames carry the version and are never reused, so a cached .bin can
 #     never be a different build than the manifest names. Only the two
 #     manifests are uncached.
-#   * One binary serves beta AND stable. Promoting to stable re-points the
-#     manifest at the exact file beta ran; it never rebuilds.
+#   * One binary serves alpha, beta AND stable. Promoting re-points the next
+#     manifest at the exact file the earlier stage ran; it never rebuilds.
+#   * Stages: bench (USB, unpublished) -> alpha (a few trackers where an outage
+#     costs nothing) -> beta (volunteers) -> stable (everyone). The Alpha
+#     channel exists in firmware from etr.6; older builds cannot select it.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -155,14 +158,22 @@ EOF
   cat "$dest/SOURCE.txt"
   echo
   echo "Built. Next: flash it over USB and check it (README 'Releasing'), then"
-  echo "  ./release.sh promote $version beta"
+  echo "  ./release.sh promote $version alpha"
 }
 
 cmd_promote() {
   local version="${1:-}" channel="${2:-}"
   [ -d "$RELEASES/$version" ] || die "no such release: $version"
   case "$channel" in
-    beta) ;;
+    alpha) ;;
+    beta)
+      # Beta only ever receives what alpha has run. --skip-alpha is for a
+      # rollback, or a build that predates the alpha stage.
+      if [ "$(channel_version alpha)" != "$version" ] && [ "${3:-}" != "--skip-alpha" ]; then
+        local a; a="$(channel_version alpha)"
+        die "$version is not the current alpha (${a:-none}). Promote to alpha first, or pass --skip-alpha for a rollback to a release that already ran."
+      fi
+      ;;
     stable)
       # Stable only ever receives what beta has run. --skip-beta exists for a
       # rollback, where the target already ran on stable before.
@@ -171,7 +182,7 @@ cmd_promote() {
         die "$version is not the current beta (${b:-none}). Promote to beta first, or pass --skip-beta for a rollback to a release that already ran."
       fi
       ;;
-    *) die "channel must be beta or stable" ;;
+    *) die "channel must be alpha, beta or stable" ;;
   esac
   mkdir -p "$CHANNELS"
   local was; was="$(channel_version "$channel")"
@@ -208,11 +219,11 @@ PY
 
 cmd_assemble() {
   need_site_url
-  local stable beta
-  stable="$(channel_version stable)"; beta="$(channel_version beta)"
-  [ -n "$stable$beta" ] || die "no channel points at a release yet (./release.sh promote ...)"
+  local stable beta alpha
+  stable="$(channel_version stable)"; beta="$(channel_version beta)"; alpha="$(channel_version alpha)"
+  [ -n "$stable$beta$alpha" ] || die "no channel points at a release yet (./release.sh promote ...)"
 
-  rm -rf "$DIST" && mkdir -p "$DIST/firmware/notes" "$DIST/firmware/beta"
+  rm -rf "$DIST" && mkdir -p "$DIST/firmware/notes" "$DIST/firmware/beta" "$DIST/firmware/alpha"
 
   echo "== configurator ($CONFIGURATOR_REPO @ $(git -C "$CONFIGURATOR_REPO" rev-parse --short HEAD))"
   repo_clean "$CONFIGURATOR_REPO"
@@ -235,7 +246,9 @@ cmd_assemble() {
   done
   [ -n "$stable" ] && write_manifest "$stable" "$DIST/firmware/manifest.json"
   # A device on beta with no beta release yet follows stable.
-  write_manifest "${beta:-$stable}" "$DIST/firmware/beta/manifest.json"
+  [ -n "${beta:-$stable}" ] && write_manifest "${beta:-$stable}" "$DIST/firmware/beta/manifest.json"
+  # A device on alpha with no alpha release yet follows beta (then stable).
+  write_manifest "${alpha:-${beta:-$stable}}" "$DIST/firmware/alpha/manifest.json"
   cp "$HERE/site/_headers" "$DIST/_headers"
   [ -f "$ETR_DEFAULTS_FILE" ] || die "ETR_DEFAULTS_FILE not found: $ETR_DEFAULTS_FILE"
   python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("categoryColors"), "no categoryColors"' "$ETR_DEFAULTS_FILE" \
@@ -243,7 +256,7 @@ cmd_assemble() {
   cp "$ETR_DEFAULTS_FILE" "$DIST/firmware/etr-defaults.json"
 
   verify_dist
-  echo "== dist ready: stable=${stable:-none} beta=${beta:-$stable}"
+  echo "== dist ready: stable=${stable:-none} beta=${beta:-$stable} alpha=${alpha:-${beta:-$stable}}"
 }
 
 verify_dist() {
@@ -251,7 +264,7 @@ verify_dist() {
 import hashlib, json, os, sys
 dist, site = sys.argv[1:3]
 errors = []
-for rel in ("firmware/manifest.json", "firmware/beta/manifest.json"):
+for rel in ("firmware/manifest.json", "firmware/beta/manifest.json", "firmware/alpha/manifest.json"):
     p = os.path.join(dist, rel)
     if not os.path.exists(p):
         continue
@@ -305,7 +318,7 @@ cmd_deploy() {
 verify_live() {
   echo "== verifying $SITE_URL"
   local ok=1 rel want got
-  for rel in manifest.json beta/manifest.json; do
+  for rel in manifest.json beta/manifest.json alpha/manifest.json; do
     # Beta-only (nothing promoted to stable yet) has no stable manifest.
     [ -f "$DIST/firmware/$rel" ] || { echo "  skip $rel (channel empty)"; continue; }
     want="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["version"])' "$DIST/firmware/$rel")"
@@ -317,7 +330,7 @@ verify_live() {
     if [ "$got" = "$want" ]; then echo "  ok   $rel = $got"; else echo "  FAIL $rel: live '$got', expected '$want'"; ok=0; fi
   done
   local v url
-  v="$(channel_version stable)"; v="${v:-$(channel_version beta)}"
+  v="$(channel_version stable)"; v="${v:-$(channel_version beta)}"; v="${v:-$(channel_version alpha)}"
   url="$SITE_URL/firmware/firmware-$v.ota.bin"
   if [ "$(curl -fsS "$url" | md5sum | cut -d' ' -f1)" = "$(md5 "$RELEASES/$v/firmware-$v.ota.bin")" ]; then
     echo "  ok   $url matches the archived build"
@@ -384,10 +397,10 @@ cmd_devsite() {
 }
 
 cmd_status() {
-  echo "here:  stable=$(channel_version stable || true)  beta=$(channel_version beta || true)"
+  echo "here:  stable=$(channel_version stable || true)  beta=$(channel_version beta || true)  alpha=$(channel_version alpha || true)"
   if [ -n "$SITE_URL" ]; then
     local rel
-    for rel in manifest.json beta/manifest.json; do
+    for rel in manifest.json beta/manifest.json alpha/manifest.json; do
       echo "live:  $rel = $(curl -fsS "$SITE_URL/firmware/$rel" 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin)["version"])' 2>/dev/null || echo unreachable)"
     done
   else
@@ -443,17 +456,17 @@ SRC
 }
 
 # The dev configurator's catalogue (bench/catalog.json): every model, and for
-# each the builds it may flash -- stable and beta from channels/ (the released
+# each the builds it may flash -- stable, beta and alpha from channels/ (the released
 # model only, served by the update site) plus whatever is in bench/<model>/.
 # The dev configurator serves bench/ at /bench/, so bench URLs are relative.
 cmd_devcat() {
   mkdir -p "$HERE/bench"
   local args=() m
   for m in "${MODEL_ORDER[@]}"; do args+=("$m" "${MODEL_LABEL[$m]}" "${MODEL_NOTE[$m]}"); done
-  python3 - "$HERE" "$SITE_URL" "$(channel_version stable)" "$(channel_version beta)" "${args[@]}" <<'PY'
-import glob, json, os, sys
-here, site, stable, beta = sys.argv[1:5]
-rest = sys.argv[5:]
+  python3 - "$HERE" "$SITE_URL" "$(channel_version stable)" "$(channel_version beta)" "$(channel_version alpha)" "${args[@]}" <<'PY'
+import glob, json, os, shutil, sys
+here, site, stable, beta, alpha = sys.argv[1:6]
+rest = sys.argv[6:]
 models = [{"id": rest[i], "label": rest[i + 1], "note": rest[i + 2]} for i in range(0, len(rest), 3)]
 builds = []
 # Only p25-2x1 is on the channel today. When another model joins, its stable
@@ -462,6 +475,22 @@ for kind, v in (("stable", stable), ("beta", beta)):
     if v:
         builds.append({"model": "p25-2x1", "kind": kind, "version": v,
                        "factoryBinUrl": f"{site}/firmware/firmware-{v}.factory.bin", "built": None})
+# Alpha. A release from before etr.6 has no Alpha option, so its alpha entry is
+# the ON-RAMP image in onramp/<version>/ (that release + the Alpha channel, USB
+# only, reports the same version). It is copied under bench/ because that is
+# the one directory the dev configurator serves. From etr.6 on, alpha is just
+# the release's own factory image.
+ramp_dir = os.path.join(here, "bench", "alpha-onramp")
+shutil.rmtree(ramp_dir, ignore_errors=True)
+if alpha:
+    ramp = os.path.join(here, "onramp", alpha, f"firmware-{alpha}-alpha-onramp.factory.bin")
+    if os.path.exists(ramp):
+        os.makedirs(ramp_dir)
+        shutil.copy(ramp, ramp_dir)
+        url = f"/bench/alpha-onramp/{os.path.basename(ramp)}"
+    else:
+        url = f"{site}/firmware/firmware-{alpha}.factory.bin"
+    builds.append({"model": "p25-2x1", "kind": "alpha", "version": alpha, "factoryBinUrl": url, "built": None})
 for m in models:
     for src in sorted(glob.glob(os.path.join(here, "bench", m["id"], "SOURCE.txt"))):
         kv = dict(l.split(":", 1) for l in open(src).read().splitlines() if ":" in l)
@@ -496,10 +525,10 @@ d=json.load(open(sys.argv[1]))
 print("\n".join(f"  {k}  {v}" for k,v in sorted(d.items())) or "  (no overrides)")' "$db" || echo "  (no overrides)"
     return 0
   fi
-  [ $# -eq 2 ] || die "usage: release.sh device <12-hex id> beta|stable|clear"
+  [ $# -eq 2 ] || die "usage: release.sh device <12-hex id> alpha|beta|stable|clear"
   local id="$1" ch="$2"
   [[ "$id" =~ ^[0-9a-f]{12}$ ]] || die "device id must be 12 lowercase hex characters (the dashboard id), got '$id'"
-  case "$ch" in beta|stable|clear) ;; *) die "channel must be beta, stable or clear" ;; esac
+  case "$ch" in alpha|beta|stable|clear) ;; *) die "channel must be alpha, beta, stable or clear" ;; esac
   mkdir -p "$CHANNELS" "$PUBLISH_DIR/devices"
   local was
   was="$(python3 - "$db" "$id" "$ch" <<'PY'
@@ -530,7 +559,7 @@ db, out = sys.argv[1:3]
 d = json.load(open(db)) if os.path.exists(db) else {}
 want = set()
 for dev, ch in d.items():
-    assert re.fullmatch(r"[0-9a-f]{12}", dev) and ch in ("beta", "stable"), (dev, ch)
+    assert re.fullmatch(r"[0-9a-f]{12}", dev) and ch in ("alpha", "beta", "stable"), (dev, ch)
     name = dev + ".json"; want.add(name)
     tmp = os.path.join(out, "." + name + ".tmp")
     with open(tmp, "w") as f:

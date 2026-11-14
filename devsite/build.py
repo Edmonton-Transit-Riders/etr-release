@@ -8,7 +8,7 @@ disagree with what devices are served:
 
     releases/<v>/NOTES.md, SOURCE.txt, *.bin   one card per firmware release
     releases/<v>/WITHDRAWN                     optional; its text is the reason
-    channels/stable, channels/beta             what each channel serves now
+    channels/stable, channels/beta, channels/alpha             what each channel serves now
     channels/history.log                       when each promotion happened
     changelog/configurator.md, feeds.md        hand-written, reader-facing
 
@@ -139,7 +139,7 @@ def sha256(path):
 def load_history():
     events = []
     for line in read(os.path.join(REPO, "channels/history.log")).splitlines():
-        m = re.match(r"^(\S+) (beta|stable) (\S+) -> (\S+)$", line.strip())
+        m = re.match(r"^(\S+) (alpha|beta|stable) (\S+) -> (\S+)$", line.strip())
         if m:
             events.append({"at": m.group(1), "channel": m.group(2), "from": m.group(3), "to": m.group(4)})
     return events
@@ -157,6 +157,7 @@ def load_releases(events, channels):
         for line in read(os.path.join(d, "SOURCE.txt")).splitlines():
             k, _, val = line.partition(":")
             src[k.strip()] = val.strip()
+        to_alpha = next((e["at"] for e in events if e["channel"] == "alpha" and e["to"] == v), None)
         to_beta = next((e["at"] for e in events if e["channel"] == "beta" and e["to"] == v), None)
         to_stable = next((e["at"] for e in events if e["channel"] == "stable" and e["to"] == v), None)
         # Superseded = the last channel holding it moved on. A release can sit on
@@ -172,7 +173,9 @@ def load_releases(events, channels):
             status = "stable"
         elif channels.get("beta") == v:
             status = "beta"
-        elif to_beta or to_stable:
+        elif channels.get("alpha") == v:
+            status = "alpha"
+        elif to_alpha or to_beta or to_stable:
             status = "superseded"
         else:
             status = "built"
@@ -188,7 +191,7 @@ def load_releases(events, channels):
             "version": v, "upstream": "v" + m.group(1), "etr": int(m.group(2)),
             "status": status, "withdrawn": withdrawn,
             "built": src.get("built", "").split(" ")[0] or None,
-            "to_beta": to_beta, "to_stable": to_stable, "superseded": left,
+            "to_alpha": to_alpha, "to_beta": to_beta, "to_stable": to_stable, "superseded": left,
             "esphome": esphome,
             "firmware_commit": src.get("firmware repo", "").split(" ")[0] or None,
             "component_commit": src.get("component repo", "").split(" ")[0] or None,
@@ -216,7 +219,7 @@ def load_changelog(component):
 # ------------------------------------------------------------------- pages --
 
 NAV = [("index", "Overview"), ("firmware", "Firmware"), ("configurator", "Configurator"),
-       ("feeds", "Feeds"), ("beta", "Beta program"), ("print", "Print a frame")]
+       ("feeds", "Feeds"), ("print", "Print a frame")]
 
 # Print files for the residential frame, served from devsite/print/ (committed
 # copies; the Bambu project files had the author's Bambu account id blanked).
@@ -326,7 +329,7 @@ print at about the same speed as the rest.</p>
 used with their permission. Thickened one-piece residential version by Mike Kunicki. Wood-frame version by Max Amerongen.</p>
 """
 COMPONENT_NAMES = {"firmware": "Firmware", "configurator": "Configurator", "feeds": "Feeds"}
-STATUS_LABEL = {"stable": "Stable", "beta": "Beta", "superseded": "Superseded",
+STATUS_LABEL = {"stable": "Stable", "beta": "Beta", "alpha": "Alpha", "superseded": "Superseded",
                 "withdrawn": "Withdrawn", "built": "Built, not released"}
 
 CSS = """
@@ -359,16 +362,17 @@ h4{font-size:.8rem;margin:14px 0 4px;color:var(--muted);text-transform:uppercase
 .muted{color:var(--muted)}.small{font-size:.84rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0;align-items:start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
-.card.stable{border-color:#1f5f3a}.card.beta{border-color:#4d3b12}.card.live{border-color:var(--led)}
+.card.stable{border-color:#1f5f3a}.card.beta{border-color:#4d3b12}.card.alpha{border-color:#5a2f6e}.card.live{border-color:var(--led)}
 .card .k{color:var(--muted);font-size:.8rem;display:flex;align-items:center;gap:6px}
 .card .v{font-size:1.35rem;font-weight:600;margin:2px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pill{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);vertical-align:2px;white-space:nowrap}
 .pill.stable{color:#7ee2a0;border-color:#1f5f3a;background:#10261a}
 .pill.beta{color:#f0c35a;border-color:#4d3b12;background:#2a210c}
+.pill.alpha{color:#dba6ff;border-color:#5a2f6e;background:#24132e}
 .pill.withdrawn{color:#ff9b94;border-color:#5c1f1c;background:#2a1110}
 .pill.c-firmware{color:#9db8ff;border-color:#2a3a78}.pill.c-configurator{color:#c9a7ff;border-color:#43307a}.pill.c-feeds{color:#7fd6e0;border-color:#1e5560}
 .rel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 18px 14px;margin:14px 0}
-.rel.stable{border-left:4px solid var(--ok)}.rel.beta{border-left:4px solid var(--warn)}.rel.withdrawn{border-left:4px solid var(--bad)}
+.rel.stable{border-left:4px solid var(--ok)}.rel.beta{border-left:4px solid var(--warn)}.rel.alpha{border-left:4px solid #b06fe0}.rel.withdrawn{border-left:4px solid var(--bad)}
 .rel h3{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:1.1rem;margin:14px 0 4px}
 .rel h3 a{color:inherit;text-decoration:none}
 .timeline{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--muted);font-size:.84rem;margin-bottom:6px}
@@ -471,7 +475,7 @@ def page(name, title, body, counts_js=False):
 <header><div class="bar">
   <a href="/"><img src="/etr-logo.svg?v=2" alt="Edmonton Transit Riders" width="213" height="34"></a>
   <span class="rule"></span>
-  <div><h1>Transit Tracker development</h1><div class="sub">Releases, beta builds and what changed</div></div>
+  <div><h1>Transit Tracker development</h1><div class="sub">Releases, test builds and what changed</div></div>
 </div></header>
 <nav aria-label="Sections"><ul>{nav}</ul></nav>
 <main>
@@ -494,10 +498,8 @@ COUNTS_JS = """<script>
   var el=document.getElementById('live'); if(!el) return;
   var ch=JSON.parse(document.getElementById('channels').textContent);
   function label(g){
-    if(g.version&&g.version===ch.stable&&g.version===ch.beta) return g.label+' (stable + beta)';
-    if(g.version&&g.version===ch.stable) return g.label+' (stable)';
-    if(g.version&&g.version===ch.beta) return g.label+' (beta)';
-    return g.label;
+    var on=['stable','beta','alpha'].filter(function(c){return g.version&&g.version===ch[c];});
+    return on.length?g.label+' ('+on.join(' + ')+')':g.label;
   }
   function ago(ms){var m=Math.round((Date.now()-ms)/60000);return m<1?'just now':m===1?'1 minute ago':m<120?m+' minutes ago':'over 2 hours ago';}
   fetch('/live/counts.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
@@ -544,6 +546,8 @@ def commit_link(repo, sha):
 
 def release_card(r):
     tl = []
+    if r["to_alpha"]:
+        tl.append(f"Alpha {fmt_date(r['to_alpha'])}")
     if r["to_beta"]:
         tl.append(f"Beta {fmt_date(r['to_beta'])}")
     if r["to_stable"]:
@@ -588,7 +592,7 @@ def entry_html(e):
 
 
 def build(out):
-    channels = {c: read(os.path.join(REPO, "channels", c)).strip() for c in ("stable", "beta")}
+    channels = {c: read(os.path.join(REPO, "channels", c)).strip() for c in ("stable", "beta", "alpha")}
     channels = {k: v for k, v in channels.items() if v}
     events = load_history()
     releases = load_releases(events, channels)
@@ -601,7 +605,7 @@ def build(out):
         r = by_v.get(e["to"])
         first_line = next((l.strip() for l in (r["notes_md"] if r else "").splitlines() if l.strip()), "")
         stream.append({"component": "firmware", "date": fmt_date(e["at"]), "at": e["at"],
-                       "title": f"{e['to']} {'released to stable' if e['channel'] == 'stable' else 'released to beta'}",
+                       "title": f"{e['to']} released to {e['channel']}",
                        "summary": first_line, "href": f"/firmware#{e['to']}"})
     for c, entries in changes.items():
         for e in entries:
@@ -618,6 +622,9 @@ def build(out):
     beta_v, beta_at = since("beta")
     beta_note = ("Same build as stable" if beta_v and beta_v == stable_v
                  else f"since {long_date(beta_at)}" if beta_v else "No beta right now; beta trackers follow stable")
+    alpha_v, alpha_at = since("alpha")
+    alpha_note = ("Same build as beta" if alpha_v and alpha_v == beta_v
+                  else f"since {long_date(alpha_at)}" if alpha_v else "No alpha right now; alpha trackers follow beta")
 
     # ------------------------------------------------------------ overview --
     recent = "".join(
@@ -665,9 +672,54 @@ stock upstream firmware. No locations or device details are published.</p>
     <p class="small" style="margin:6px 0 0">The web app for setting up a tracker.</p></a>
   <a class="card" href="/feeds" style="text-decoration:none;color:inherit"><div class="k">{icon("database")} Feeds</div>
     <p class="small" style="margin:6px 0 0">The data servers trackers get departures from, and which transit systems they cover.</p></a>
-  <a class="card" href="/beta" style="text-decoration:none;color:inherit"><div class="k">{icon("bug")} Beta program</div>
+  <a class="card" href="/firmware#testing" style="text-decoration:none;color:inherit"><div class="k">{icon("bug")} Alpha and beta testing</div>
     <p class="small" style="margin:6px 0 0">Run new builds early and help catch problems.</p></a>
 </div>
+"""
+
+    # ------------------------------------------- testing (beta + alpha) --
+    report = (f'Email <a href="mailto:{esc(CONTACT_EMAIL)}">{esc(CONTACT_EMAIL)}</a> with the version '
+              f'(shown on the tracker’s web page), what you saw, and when.' if CONTACT_EMAIL
+              else 'Tell the ETR volunteer who set up your tracker, with the version (shown on the tracker’s web page), what you saw, and when.')
+    testing = f"""
+<h3 id="testing">Testing new builds: the beta and alpha programs</h3>
+<p>Beta trackers get new firmware before stable, usually by a week or more. If something is wrong with a build, we
+want to find out on a handful of trackers, not on every sign in the city.</p>
+
+<h4>Beta: who should join</h4>
+
+<p>Trackers in a home or anywhere someone will notice a problem and tell us. Signs in businesses and public spaces
+that nobody watches day to day should stay on stable.</p>
+
+<h4>Beta: how to join</h4>
+<ol class="steps">
+<li>Open the tracker’s own web page: type its address (for example <code>http://192.168.1.50</code>) into a browser
+on the same Wi-Fi. Your router’s device list shows the address.</li>
+<li>Set <strong>Update Channel</strong> to <strong>Beta</strong>.</li>
+<li>Leave <strong>Auto-Update</strong> on. The tracker checks every few hours and installs the beta when it next checks.</li>
+</ol>
+<p>Your routes and display settings are kept through every update.</p>
+
+<h4>Beta: how to leave</h4>
+<p>Set <strong>Update Channel</strong> back to <strong>Stable</strong>. At its next check, the tracker installs the
+current stable build, even if that is older than the beta it was running. That’s intended: it’s how a tracker
+gets back to a known-good build.</p>
+
+<h4>Alpha: by invitation</h4>
+<p>Alpha trackers get a build as soon as it leaves the bench, days before beta. They are a few signs that ETR
+volunteers see every day, in homes and private offices where an outage costs nothing. Alpha is not open for sign-up:
+a build at this stage has only run on test units, and the point is that someone from ETR is standing in front of the
+sign when it updates. If you host a tracker and want builds early, the beta channel is the one to join.</p>
+<p class="small muted">The Alpha option appears under <strong>Update Channel</strong> on trackers running
+<code>v3.3.2-etr.6</code> or later. A tracker set to Alpha when no alpha build is out simply follows beta.</p>
+
+<h4>Reporting a problem</h4>
+<p>{report}</p>
+
+<h4>The first install needs a cable</h4>
+<p class="small muted">Trackers running ETR builds from before the update channel (etr.1 and etr.2, which report
+<code>dev</code>) can’t update themselves. They join the channel once they’re flashed with a current build
+over USB, from <a href="https://configurator.edmontontransitriders.org/setup">Initial setup</a>.</p>
 """
 
     # ------------------------------------------------------------ firmware --
@@ -675,27 +727,47 @@ stock upstream firmware. No locations or device details are published.</p>
 <h2>Firmware</h2>
 <p class="lede">Trackers check for new firmware every few hours and install it on their own, unless
 <strong>Auto-Update</strong> is turned off on the tracker’s web page. Each tracker follows one channel:
-<strong>Stable</strong> (the default) or <strong>Beta</strong>. A build only reaches stable after running on beta.
-Both channels serve exactly the same file; moving a build to stable doesn’t rebuild it.</p>
+<strong>Stable</strong> (the default), <strong>Beta</strong> or <strong>Alpha</strong>. A build reaches stable only
+after running on alpha and then beta. All three channels serve exactly the same file; moving a build to the next
+channel doesn’t rebuild it.</p>
+<div class="grid">
+  <div class="card stable"><div class="k">{icon("check-circle-fill")} Stable</div>
+    <div class="v"><a href="#{esc(stable_v)}" style="color:inherit">{esc(stable_v or "none")}</a></div>
+    <div class="small muted">{"since " + long_date(stable_at) if stable_at else ""}</div></div>
+  <div class="card beta"><div class="k">{icon("bug")} Beta</div>
+    <div class="v"><a href="#{esc(beta_v)}" style="color:inherit">{esc(beta_v or "none")}</a></div>
+    <div class="small muted">{esc(beta_note)}</div></div>
+  <div class="card alpha"><div class="k">{icon("bug")} Alpha</div>
+    <div class="v"><a href="#{esc(alpha_v)}" style="color:inherit">{esc(alpha_v or "none")}</a></div>
+    <div class="small muted">{esc(alpha_note)}</div></div>
+</div>
 <div class="callout small"><strong>How versions are named.</strong> <code>v3.3.2-etr.4</code> means: based on upstream
 Transit Tracker <code>v3.3.2</code>, ETR build 4. The ETR number only ever goes up, even when the upstream version changes
 (<code>v3.3.2-etr.7</code> could be followed by <code>v3.4.0-etr.8</code>). Builds made outside the release process report
 <code>dev</code> and never update themselves.</div>
 <h3 id="how-a-build-gets-here">How a build gets here</h3>
 <div class="grid steps3">
-  <div class="card"><div class="k">{icon("cpu")} 1. Alpha (bench)</div>
-    <p class="small" style="margin:6px 0">On test units at ETR, installed by hand. Never offered to anyone. To leave alpha,
-    a build must pass all of these on the hardware it is for:</p>
+  <div class="card"><div class="k">{icon("cpu")} 1. Bench</div>
+    <p class="small" style="margin:6px 0">On test units at ETR, installed by cable. Never offered to anyone. To leave the
+    bench, a build must pass all of these on the hardware it is for:</p>
     <ul class="small" style="margin:0;padding-left:1.1em">
       <li>Shows departures with correct colours and panel order</li>
       <li>No clipped letters and no visible flicker</li>
       <li>Settings survive a push from the configurator and a power cycle</li>
-      <li>Updating from the previous release works and keeps settings</li>
       <li>Runs 48 hours without restarting</li>
     </ul></div>
-  <div class="card beta"><div class="k">{icon("bug")} 2. Beta</div>
+  <div class="card alpha"><div class="k">{icon("bug")} 2. Alpha</div>
+    <p class="small" style="margin:6px 0">The first trackers outside the bench: a few that ETR volunteers look at every day,
+    in places where a sign going dark bothers nobody. This is the first time a build installs itself over the air.
+    To move on, a build needs:</p>
+    <ul class="small" style="margin:0;padding-left:1.1em">
+      <li>The update from the previous release installs on its own and keeps every setting</li>
+      <li>At least 3 days on alpha</li>
+      <li>No problem ETR can see on the sign or in the feed server’s connection log</li>
+    </ul></div>
+  <div class="card beta"><div class="k">{icon("bug")} 3. Beta</div>
     <p class="small" style="margin:6px 0">Installed automatically on trackers whose owners chose the
-    <a href="/beta">Beta channel</a>. To move on, a build needs:</p>
+    <a href="#testing">Beta channel</a>. To move on, a build needs:</p>
     <ul class="small" style="margin:0;padding-left:1.1em">
       <li>At least 7 days on beta</li>
       <li>At least 2 to 3 trackers running it</li>
@@ -704,22 +776,26 @@ Transit Tracker <code>v3.3.2</code>, ETR build 4. The ETR number only ever goes 
         (none at all, for trackers with no stable history). A tracker reboots itself after about 3–4 minutes
         without a connection to the feed; ETR counts these from the feed server’s connection log.</li>
     </ul></div>
-  <div class="card stable"><div class="k">{icon("check-circle-fill")} 3. Stable</div>
+  <div class="card stable"><div class="k">{icon("check-circle-fill")} 4. Stable</div>
     <p class="small" style="margin:6px 0">Every tracker, including signs in businesses that nobody watches day to day.
     If a problem turns up, the previous stable build goes straight back out; trackers reinstall it on their next check.</p></div>
 </div>
 <p class="small muted">Any exception to these steps is stated in that release’s notes. For a new hardware model with no
-trackers in the field yet, ETR’s own test units stand in for beta testers.</p>
+trackers in the field yet, ETR’s own test units stand in for alpha and beta testers. The alpha stage started with
+<code>v3.3.2-etr.6</code>; earlier releases went from the bench straight to beta.</p>
 <div class="links">
   <a href="{esc(SITE_URL)}/firmware/manifest.json">{icon("box-arrow-up-right")} Stable manifest</a>
   <a href="{esc(SITE_URL)}/firmware/beta/manifest.json">{icon("box-arrow-up-right")} Beta manifest</a>
+  <a href="{esc(SITE_URL)}/firmware/alpha/manifest.json">{icon("box-arrow-up-right")} Alpha manifest</a>
 </div>
+{testing}
+<h3 id="releases">Releases</h3>
 {"".join(release_card(r) for r in releases)}
 <h3>What ETR’s firmware adds to upstream</h3>
 <ul>
 <li><strong>Badge layout</strong> (optional): route numbers in coloured badges, with ETR’s route colours.</li>
 <li><strong>Real-time indicators</strong>: wave, bar or dot, chosen in the configurator.</li>
-<li><strong>ETR update channel</strong>: stable and beta, served by ETR, with the choice on the tracker itself.</li>
+<li><strong>ETR update channel</strong>: stable, beta and alpha, served by ETR, with the choice on the tracker itself.</li>
 <li>ETR branding on the status screens.</li>
 </ul>
 """
@@ -738,49 +814,6 @@ ETR runs its own, using TJ Horner’s <a href="https://github.com/tjhorner/trans
 <div class="callout small"><strong>Transit systems covered:</strong> Edmonton (ETS, which includes St. Albert, Strathcona County,
 Spruce Grove, Fort Saskatchewan, Beaumont and Leduc), Calgary, Red Deer, Lethbridge, Medicine Hat, Grande Prairie,
 Roam (Bow Valley) and Wood Buffalo.</div>""")
-
-    # ---------------------------------------------------------------- beta --
-    report = (f'Email <a href="mailto:{esc(CONTACT_EMAIL)}">{esc(CONTACT_EMAIL)}</a> with the version '
-              f'(shown on the tracker’s web page), what you saw, and when.' if CONTACT_EMAIL
-              else 'Tell the ETR volunteer who set up your tracker, with the version (shown on the tracker’s web page), what you saw, and when.')
-    beta = f"""
-<h2>Beta program</h2>
-<p class="lede">Beta trackers get new firmware first, usually days before stable. If something is wrong with a build,
-we want to find out on a handful of beta trackers, not on every sign in the city.</p>
-<div class="grid">
-  <div class="card beta"><div class="k">{icon("bug")} Current beta</div>
-    <div class="v"><a href="/firmware#{esc(beta_v)}" style="color:inherit">{esc(beta_v or "none")}</a></div>
-    <div class="small muted">{esc(beta_note)}</div></div>
-  <div class="card stable"><div class="k">{icon("check-circle-fill")} Current stable</div>
-    <div class="v"><a href="/firmware#{esc(stable_v)}" style="color:inherit">{esc(stable_v or "none")}</a></div></div>
-</div>
-
-<h3>Who should join</h3>
-<p>Trackers in a home or anywhere someone will notice a problem and tell us. Signs in businesses and public spaces
-that nobody watches day to day should stay on stable.</p>
-
-<h3>How to join</h3>
-<ol class="steps">
-<li>Open the tracker’s own web page: type its address (for example <code>http://192.168.1.50</code>) into a browser
-on the same Wi-Fi. Your router’s device list shows the address.</li>
-<li>Set <strong>Update Channel</strong> to <strong>Beta</strong>.</li>
-<li>Leave <strong>Auto-Update</strong> on. The tracker checks every few hours and installs the beta when it next checks.</li>
-</ol>
-<p>Your routes and display settings are kept through every update.</p>
-
-<h3>How to leave</h3>
-<p>Set <strong>Update Channel</strong> back to <strong>Stable</strong>. At its next check, the tracker installs the
-current stable build, even if that is older than the beta it was running. That’s intended: it’s how a tracker
-gets back to a known-good build.</p>
-
-<h3>Reporting a problem</h3>
-<p>{report}</p>
-
-<h3>The first install needs a cable</h3>
-<p class="small muted">Trackers running ETR builds from before the update channel (etr.1 and etr.2, which report
-<code>dev</code>) can’t update themselves. They join the channel once they’re flashed with a current build
-over USB, from <a href="https://configurator.edmontontransitriders.org/setup">Initial setup</a>.</p>
-"""
 
     notfound = """<h2>Page not found</h2><p>Try the <a href="/">overview</a>.</p>"""
 
@@ -865,7 +898,10 @@ Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#
         "firmware": ("Firmware releases · ETR Transit Tracker", firmware, False),
         "configurator": ("Configurator changelog · ETR Transit Tracker", configurator, False),
         "feeds": ("Feeds changelog · ETR Transit Tracker", feeds, False),
-        "beta": ("Beta program · ETR Transit Tracker", beta, False),
+        # /beta was its own page until 2026-11-13; old links land on the section.
+        "beta": ("Beta program · ETR Transit Tracker",
+                 '<h2>Beta program</h2><p>This page moved: <a href="/firmware#testing">Testing new builds</a>, '
+                 'on the Firmware page.</p><script>location.replace("/firmware#testing")</script>', False),
         "print": ("Print a frame · ETR Transit Tracker", printpage, False),
         "404": ("Not found · ETR Transit Tracker", notfound, False),
     }
@@ -880,9 +916,9 @@ Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#
     generated = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     pub = {
         "generated": generated,
-        "channels": {c: {"version": v, "manifest": f"{SITE_URL}/firmware/{'beta/' if c == 'beta' else ''}manifest.json"}
+        "channels": {c: {"version": v, "manifest": f"{SITE_URL}/firmware/{'' if c == 'stable' else c + '/'}manifest.json"}
                      for c, v in channels.items()},
-        "firmware": [{k: r[k] for k in ("version", "upstream", "etr", "status", "withdrawn", "to_beta", "to_stable",
+        "firmware": [{k: r[k] for k in ("version", "upstream", "etr", "status", "withdrawn", "to_alpha", "to_beta", "to_stable",
                                          "superseded", "esphome", "firmware_commit", "component_commit", "files")}
                      | {"notes": r["notes_md"]} for r in releases],
         "changelog": {c: [{k: e[k] for k in ("date", "title")} | {"body": e["body_md"]} for e in entries]

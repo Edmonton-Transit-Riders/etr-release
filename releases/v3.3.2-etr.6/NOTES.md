@@ -7,8 +7,10 @@ New
 - Backup Wi-Fi: give the tracker a second network (a phone hotspot works). If
   its main network is unreachable for 2 minutes it tries the backup, and keeps
   alternating until one connects. A restart always starts on the main network.
-- ETR can move a tracker between the Stable and Beta channels remotely, when its
-  owner asks. Nothing else on the tracker can be changed this way.
+- ETR can move a tracker between update channels remotely, when its owner asks.
+  Nothing else on the tracker can be changed this way.
+- A third update channel, Alpha, for the few trackers ETR uses to try a build
+  before beta testers get it. Stable is still the default.
 
 Fixed
 - A tracker on a network that is slow to join no longer restarts itself every

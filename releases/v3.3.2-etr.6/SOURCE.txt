@@ -1,8 +1,8 @@
 version:        v3.3.2-etr.6
-built:          2026-11-14T03:03:21Z on piccadilly
+built:          2026-11-14T03:55:46Z on piccadilly
 site_url:       https://updates.edmontontransitriders.org
-firmware repo:  2660f1e12bf6f921db271f25e0068248eeff12c2 (badge-layout)
+firmware repo:  99b44c2d2533be3052684bd2c8a815b5facadf37 (badge-layout)
 component repo: 7d0fc5023cae04c4b926160eb413f9552e630b39 (badge-layout)
 esphome image:  ghcr.io/esphome/esphome:2026.9.1
-factory md5:    6de1b66e0bad05abb0b19ed084698a16
-ota md5:        261734242398f499864409714fb7ff2e
+factory md5:    aa0aab9ab843b31fdd935560b87cba07
+ota md5:        c31f641dd79c2f118a7c37a1241de042

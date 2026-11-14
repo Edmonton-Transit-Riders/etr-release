@@ -47,19 +47,32 @@ the whole handover.
 ```
 device  --(every few hours)-->  <SITE_URL>/firmware/manifest.json         (stable)
                                 <SITE_URL>/firmware/beta/manifest.json    (beta)
+                                <SITE_URL>/firmware/alpha/manifest.json   (alpha, etr.6 on)
 ```
 
 - Each device has two settings, visible on its own web page
   (`http://<device-ip>/`) and over USB:
   - **Auto-Update** (on by default) — off means it reports updates but never
     installs them.
-  - **Update Channel** — `Stable` (default) or `Beta`.
+  - **Update Channel** — `Stable` (default), `Beta`, or (etr.6 on) `Alpha`.
 - A device installs whatever version the manifest names **if it differs from
   its own** — newer or older. So a rollback is just pointing the channel at an
   older release, and moving a device from Beta back to Stable reinstalls the
   stable build.
-- Beta and stable serve **the same binary**. Promoting to stable re-points the
-  manifest at the exact file beta ran; nothing is rebuilt.
+- Alpha, beta and stable serve **the same binary**. Promoting re-points the
+  next manifest at the exact file the earlier stage ran; nothing is rebuilt.
+- **Stages (since 2026-11-13): bench → alpha → beta → stable.** Alpha is a few
+  trackers ETR sees every day, in places where an outage costs nothing (by
+  invitation, not offered in the public configurator). `promote ... beta`
+  requires the build to be the current alpha (`--skip-alpha` to bypass).
+  An empty alpha channel serves the beta build.
+- **Alpha on-ramp.** The Alpha option exists in firmware from etr.6. So that a
+  tracker could sit on Alpha at etr.5 and take etr.6 over the air,
+  `onramp/v3.3.2-etr.5/` holds a USB-only image: etr.5 plus the Alpha option
+  (firmware branch `alpha-onramp/etr.5`). It reports `v3.3.2-etr.5`, is never
+  in a manifest, and `devcat` offers it in the dev configurator as kind
+  `alpha`. After flashing, the tracker must be on the **Alpha** channel (the
+  dev configurator sets it) or it follows Stable.
 - Local builds report version `dev` and never auto-update.
 - The `SITE_URL` is **compiled into the firmware**. See "Changing the domain".
 - **From v3.3.2-etr.6:** a failed check is retried 5 min after boot, then
@@ -69,7 +82,7 @@ device  --(every few hours)-->  <SITE_URL>/firmware/manifest.json         (stabl
 ### Switching a tracker's channel remotely (etr.6 and later)
 
 ```
-./release.sh device <id> beta      # or stable
+./release.sh device <id> beta      # or stable, or alpha
 ./release.sh device <id> clear     # hand control back to the device
 ./release.sh device                # list overrides
 ```
@@ -134,12 +147,17 @@ revoke it in the dashboard and make a new one; nothing else needs changing.
 # 3. Flash it to a bench device over USB and look at it (see "USB" below).
 #    This is the step that stops a bad build reaching devices nobody is watching.
 
-# 4. Beta: devices set to the Beta channel pick it up.
+# 4. Alpha: the few trackers on the Alpha channel pick it up over the air.
+./release.sh promote v3.3.2-etr.4 alpha
+./release.sh publish
+git add -A && git commit -m "v3.3.2-etr.4 to alpha"
+
+# 5. Beta, after the alpha trackers have run it: devices set to the Beta channel pick it up.
 ./release.sh promote v3.3.2-etr.4 beta
 ./release.sh deploy
 git add -A && git commit -m "v3.3.2-etr.4 to beta"
 
-# 5. After it has run on beta devices for a while:
+# 6. After it has run on beta devices for a while:
 ./release.sh promote v3.3.2-etr.4 stable
 ./release.sh deploy
 git add -A && git commit -m "v3.3.2-etr.4 to stable"
