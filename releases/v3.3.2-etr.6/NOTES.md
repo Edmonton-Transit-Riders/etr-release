@@ -22,6 +22,9 @@ Fixed
 - On networks that block internet time servers, the clock is now kept correct
   after a restart too.
 - The Wi-Fi password is no longer written to the tracker's log during setup.
+- Badge layout on 2x1 signs: the three rows are now evenly spaced. The middle
+  and bottom rows sat one pixel too high. The last pixel of a lowercase "j" tail
+  is now cut off on the bottom row instead of the top row.
 
 Other
 - The tracker tells the feed server its update channel, hardware model and why
