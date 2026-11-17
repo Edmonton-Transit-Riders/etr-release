@@ -434,6 +434,18 @@ footer p{margin:4px 0}
 .sites button{all:unset;cursor:pointer;font-weight:600;color:var(--text)}
 .sites button:hover,.sites button:focus-visible{color:var(--etr);text-decoration:underline}
 .sites .addr{color:var(--muted);font-size:.86rem}
+.tbl{overflow-x:auto;margin:14px 0 22px}
+table.cov{width:100%;border-collapse:collapse;font-size:.9rem}
+table.cov caption{text-align:left;font-weight:600;padding:0 0 6px}
+table.cov th,table.cov td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.cov thead th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.05em}
+table.cov tr.grp th{background:var(--panel2);color:var(--text);font-size:.84rem;padding-top:8px}
+table.cov td.lv{color:var(--ok);white-space:nowrap}table.cov td.lv .bi{vertical-align:-2px}
+table.cov td.muted,table.cov td.rdy{white-space:nowrap}table.cov .area{color:var(--muted);font-size:.82rem}
+table.cov td.rdy,.rdy{color:var(--warn)}table.cov .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.cov .rail{font-size:.82rem;margin-top:3px}table.cov .rail .lv{color:var(--ok)}table.cov .rail .bi{vertical-align:-2px}
+table.cov a.fn{color:inherit;text-decoration:none;margin-left:2px}
+@media (max-width:560px){table.cov th,table.cov td{padding:6px 6px}}
 @media (max-width:560px){#map{height:340px}.bar .rule,.bar .sub{display:none}.bar img{height:28px}nav li.ext,nav li.ext~li{display:none}.feed li{grid-template-columns:1fr}.rel{padding:2px 14px 12px}}
 """
 
@@ -801,9 +813,100 @@ trackers in the field yet, ETR’s own test units stand in for alpha and beta te
 """
 
     # ------------------------------------------------------- configurator --
-    def changelog_page(c, intro):
+    # ---------------------------------------------------------- coverage --
+    # devsite/coverage.json is refreshed by devsite/coverage.py (ETR's list
+    # from ttapi/feeds_real.yaml; upstream's from tt.horner.tj/feeds plus its
+    # published feed library for live status).
+    cov = json.load(open(os.path.join(HERE, "coverage.json")))
+    rail = json.load(open(os.path.join(HERE, "rail.json")))  # hand-checked, see its _how
+
+    # Labels (Mike, 2026-11-15): Alberta feeds with a real-time URL are
+    # "Live & Active"; elsewhere a real-time URL is configured but the page
+    # says "Live Ready*" (turned on by request per transit authority).
+    # Feeds TJ also serves (other than ETS) carry a dagger: subscribe via TJ.
+    tj_codes = {r["code"] for r in cov["upstream"]}
+
+    def etr_live(r):
+        if r["live"] and r["region"] == "Alberta":
+            return f'<td class="lv">{icon("check-circle-fill")} Live &amp; Active</td>'
+        if r["live"]:
+            return '<td class="rdy">Live Ready<a href="#cov-ready" class="fn">*</a></td>'
+        return '<td class="muted">Schedule only</td>'
+
+    def tj_live(r):
+        if r["live"] is None:
+            return '<td class="muted">Not known</td>'
+        if r["live"]:
+            return f'<td class="lv">{icon("check-circle-fill")} Live</td>'
+        return '<td class="muted">Schedule only</td>'
+
+    def trips(r):
+        n = r.get("weekday_trips")
+        return f'<td class="num">{n:,}</td>' if n is not None else '<td class="num muted">–</td>'
+
+    def rail_line(r, server):
+        out = []
+        for label, ok in rail[server].get(r["code"], []):
+            if ok is None:
+                out.append(f'<span class="muted">{esc(label)}</span>')
+            elif ok:
+                out.append(f'<span class="lv">{icon("check-circle-fill")} {esc(label)}: live</span>')
+            else:
+                out.append(f'<span class="muted">{esc(label)}: schedule only</span>')
+        return f'<div class="rail">{" · ".join(out)}</div>' if out else ""
+
+    def cov_table(rows, label, live, mark=lambda r: "", server="etr"):
+        order = ["Alberta", "British Columbia", "Saskatchewan", "Manitoba", "Ontario", "Quebec",
+                 "Nova Scotia", "New Brunswick", "Prince Edward Island", "Newfoundland and Labrador"]
+        groups = sorted({r["region"] for r in rows}, key=lambda g: (order.index(g) if g in order else len(order), g))
+        body = []
+        for g in groups:
+            body.append(f'<tr class="grp"><th colspan="3" scope="colgroup">{esc(g)}</th></tr>')
+            # Edmonton leads its province; the rest alphabetical.
+            for r in sorted((r for r in rows if r["region"] == g), key=lambda r: (r["code"] != "ets", r["name"].lower())):
+                body.append(f'<tr><td>{esc(r["name"])}{mark(r)}<div class="area">{esc(r["area"])}</div>{rail_line(r, server)}</td>'
+                            f'{trips(r)}{live(r)}</tr>')
+        return (f'<div class="tbl"><table class="cov"><caption>{label}</caption>'
+                '<thead><tr><th scope="col">Transit system</th><th scope="col" class="num">Weekday trips</th>'
+                '<th scope="col">Live times</th></tr></thead>'
+                f'<tbody>{"".join(body)}</tbody></table></div>')
+
+    def tj_mark(r):
+        if r["code"] in tj_codes and r["code"] != "ets":
+            return '<a href="#cov-tj" class="fn" aria-label="Also on TJ’s server">†</a>'
+        return ""
+
+    etr_rows = cov["etr"]
+    tj_rows = [r for r in cov["upstream"] if r["region"] == "Canada"]
+    for r in tj_rows:
+        r["region"] = r.get("province") or "Canada"
+    n_active = sum(1 for r in etr_rows if r["live"] and r["region"] == "Alberta")
+    n_ready = sum(1 for r in etr_rows if r["live"] and r["region"] != "Alberta")
+    cov_summary = (f"{len(etr_rows)} transit systems in every province, from Victoria to St. John’s. "
+                   "Toronto, Ottawa, Montreal and Quebec City are on TJ’s server instead.")
+    coverage_html = f"""<h2 id="coverage">Transit systems covered</h2>
+<p class="lede">A tracker set up on ETR’s server (<code>realfeeds.edmontontransitriders.org</code>) can show any system in the
+first table. TJ Horner’s server (<code>tt.horner.tj</code>) serves the Canadian systems in the second.
+<strong>Weekday trips</strong> is how many bus, train or ferry runs the schedule has on a typical weekday
+(Wednesday, {long_date(cov.get('trips_day', cov['checked']))}), as a sense of each system’s size.</p>
+<p class="small" id="cov-rail"><strong>Trains, LRT and metro</strong> are listed under the system’s name, because
+live data often covers buses only. Checked {long_date(rail['checked'])}, {esc(rail['checked_when'])}.
+Only Calgary’s CTrain and Toronto’s streetcars had live times; Edmonton’s LRT is not in ETS’s live data.</p>
+<p class="small" id="cov-ready"><strong class="rdy">* Live Ready:</strong> currently shows scheduled times. The agency publishes
+live data, and live times are turned on by request, one transit authority at a time.</p>
+<p class="small" id="cov-tj"><strong>† Also on TJ’s server:</strong> for real-time updates, subscribe to this system through
+TJ’s server (<code>tt.horner.tj</code>) rather than ETR’s.</p>
+{cov_table(etr_rows, f"ETR’s server: {len(etr_rows)} systems, {n_active} live and active, {n_ready} live ready", etr_live, tj_mark)}
+<p class="small muted">Schedule-only systems with live data behind an API key: TransLink, GO Transit, Gatineau and exo.
+The older <code>feeds.edmontontransitriders.org</code> server serves Edmonton only. Lists checked {long_date(cov['checked'])}.</p>
+{cov_table(tj_rows, f"TJ’s server, Canada: {len(tj_rows)} systems, {sum(1 for r in tj_rows if r['live'])} with live times", tj_live, server="upstream")}
+<p class="small muted">TJ’s live status comes from his published
+<a href="https://github.com/tjhorner/transit-tracker-api/blob/main/docs/configuration/feed-library.md">feed library</a>.
+Toronto’s count is buses and streetcars only: the subway is not in the schedule file TJ uses.</p>"""
+
+    def changelog_page(c, intro, after=""):
         entries = "".join(entry_html(e) for e in changes[c]) or '<p class="muted">Nothing yet.</p>'
-        return f"<h2>{COMPONENT_NAMES[c]}</h2>\n{intro}\n{entries}"
+        return f"<h2>{COMPONENT_NAMES[c]}</h2>\n{intro}\n{entries}\n{after}"
 
     configurator = changelog_page("configurator", f"""<p class="lede">The web app for setting up a tracker: flashing,
 Wi-Fi, routes and display settings, at <a href="https://configurator.edmontontransitriders.org">configurator.edmontontransitriders.org</a>.
@@ -811,9 +914,8 @@ Changes go live as soon as they’re published; there’s no beta channel for th
 
     feeds = changelog_page("feeds", f"""<p class="lede">Every tracker connects to a data server for its departure times.
 ETR runs its own, using TJ Horner’s <a href="https://github.com/tjhorner/transit-tracker-api">transit-tracker-api</a>.</p>
-<div class="callout small"><strong>Transit systems covered:</strong> Edmonton (ETS, which includes St. Albert, Strathcona County,
-Spruce Grove, Fort Saskatchewan, Beaumont and Leduc), Calgary, Red Deer, Lethbridge, Medicine Hat, Grande Prairie,
-Roam (Bow Valley) and Wood Buffalo.</div>""")
+<div class="callout small"><strong>Transit systems covered:</strong> {cov_summary}
+<a href="#coverage">See every transit system on ETR’s server and on TJ’s</a>.</div>""", coverage_html)
 
     notfound = """<h2>Page not found</h2><p>Try the <a href="/">overview</a>.</p>"""
 
@@ -911,6 +1013,12 @@ Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#
     for asset in ("etr-logo.svg", "favicon.svg"):
         shutil.copy(os.path.join(HERE, asset), out)
     shutil.copytree(os.path.join(HERE, "print"), os.path.join(out, "print"))
+    # Unlisted proofs for partners (2026-11-17: /chamberdraft for the Edmonton
+    # Chamber). Linked from no page and left out of every feed; each page
+    # carries its own noindex. devsite/proofs/* lands at the site root.
+    proofs = os.path.join(HERE, "proofs")
+    if os.path.isdir(proofs):
+        shutil.copytree(proofs, out, dirs_exist_ok=True)
 
     # ------------------------------------------------ machine-readable feeds --
     generated = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

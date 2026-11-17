@@ -8,6 +8,41 @@ Format: one `## YYYY-MM-DD — Title` per change set, newest first, then any of
 `### Added`, `### Changed`, `### Fixed`, `### Known issues`. ttdev is built from
 this.
 
+## 2026-11-15 — 67 more transit systems across Canada
+
+### Added
+- `realfeeds.edmontontransitriders.org` now covers 75 transit systems, up from
+  8: all 35 BC Transit systems (Victoria, Kelowna, Kamloops, Nanaimo, Prince
+  George and the rest), Vancouver (TransLink), Regina, Saskatoon, Winnipeg, GO
+  Transit, Hamilton, Mississauga, Brampton, York Region, Waterloo Region (buses
+  and ION light rail), Windsor, Laval, Gatineau, REM, exo, Halifax,
+  Fredericton, Saint John, Moncton, Charlottetown and St. John's. The full list
+  is in the table below.
+- Live data is ready for every BC Transit system, Regina, Saskatoon,
+  Hamilton, Mississauga, Brampton, York Region, Waterloo Region buses and
+  Halifax. These show scheduled times for now; live times are turned on by
+  request, one transit authority at a time.
+- Vancouver (TransLink) and Winnipeg are also on TJ Horner's server.
+  Subscribe to them through TJ's server for real-time updates.
+- Toronto, Ottawa, Montreal and Quebec City stay on TJ Horner's server, which
+  already serves them with live times.
+
+### Fixed
+- Windsor's destinations showed as the route name run together with its number
+  ("Transway1C"). Trackers now show where the trip ends ("Hotel Dieu Grace
+  Healthcare").
+- Lethbridge's schedule updates were held back after Lethbridge changed how its
+  data names its time zone. New schedules now come through; departure times
+  were right throughout.
+
+### Known issues
+- London Transit is not added yet: its only published schedule starts November
+  29. It will be added then.
+- TransLink, GO Transit, Gatineau and exo publish live data that needs an API
+  key, so they show scheduled times for now.
+- ION light rail shows scheduled times: Waterloo Region's live data has none
+  of its trips.
+
 ## 2026-10-23 — Second data server, shared real-time cache
 
 ### Added

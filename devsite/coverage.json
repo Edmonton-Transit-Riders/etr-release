@@ -1,0 +1,1000 @@
+{
+ "checked": "2026-11-15",
+ "trips_day": "2026-11-18",
+ "etr": [
+  {
+   "code": "ets",
+   "name": "Edmonton Region",
+   "area": "Edmonton, St. Albert, Strathcona County, Spruce Grove, Fort Saskatchewan, Beaumont, Leduc",
+   "region": "Alberta",
+   "live": true,
+   "weekday_trips": 12854
+  },
+  {
+   "code": "calgary",
+   "name": "Calgary Transit",
+   "area": "Calgary",
+   "region": "Alberta",
+   "live": true,
+   "weekday_trips": 11464
+  },
+  {
+   "code": "reddeer",
+   "name": "Red Deer Transit",
+   "area": "Red Deer",
+   "region": "Alberta",
+   "live": false,
+   "weekday_trips": 724
+  },
+  {
+   "code": "lethbridge",
+   "name": "Lethbridge Transit",
+   "area": "Lethbridge",
+   "region": "Alberta",
+   "live": false,
+   "weekday_trips": 579
+  },
+  {
+   "code": "medhat",
+   "name": "Medicine Hat Transit",
+   "area": "Medicine Hat",
+   "region": "Alberta",
+   "live": true,
+   "weekday_trips": 312
+  },
+  {
+   "code": "grandeprairie",
+   "name": "Grande Prairie Transit",
+   "area": "Grande Prairie",
+   "region": "Alberta",
+   "live": false,
+   "weekday_trips": 314
+  },
+  {
+   "code": "roam",
+   "name": "Roam Transit",
+   "area": "Banff and Canmore",
+   "region": "Alberta",
+   "live": true,
+   "weekday_trips": 445
+  },
+  {
+   "code": "woodbuffalo",
+   "name": "RMWB Transit",
+   "area": "Fort McMurray (Wood Buffalo)",
+   "region": "Alberta",
+   "live": true,
+   "weekday_trips": 507
+  },
+  {
+   "code": "victoria",
+   "name": "Victoria Regional Transit",
+   "area": "Victoria",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 3194
+  },
+  {
+   "code": "kelowna",
+   "name": "Kelowna Regional Transit",
+   "area": "Kelowna",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 1353
+  },
+  {
+   "code": "kamloops",
+   "name": "Kamloops Transit",
+   "area": "Kamloops",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 871
+  },
+  {
+   "code": "nanaimo",
+   "name": "Nanaimo Regional Transit",
+   "area": "Nanaimo",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 675
+  },
+  {
+   "code": "princegeorge",
+   "name": "Prince George Transit",
+   "area": "Prince George",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 491
+  },
+  {
+   "code": "cowichan",
+   "name": "Cowichan Valley Transit",
+   "area": "Duncan and Cowichan Valley",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 174
+  },
+  {
+   "code": "portalberni",
+   "name": "Port Alberni Transit",
+   "area": "Port Alberni",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 60
+  },
+  {
+   "code": "campbellriver",
+   "name": "Campbell River Transit",
+   "area": "Campbell River",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 185
+  },
+  {
+   "code": "fraservalley",
+   "name": "Fraser Valley Transit",
+   "area": "Chilliwack, Agassiz-Harrison and Hope",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 969
+  },
+  {
+   "code": "vernon",
+   "name": "Vernon Regional Transit",
+   "area": "Vernon and Shuswap",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 367
+  },
+  {
+   "code": "southokanagan",
+   "name": "South Okanagan-Similkameen Transit",
+   "area": "Penticton and area",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 218
+  },
+  {
+   "code": "creston",
+   "name": "Creston Valley Transit",
+   "area": "Creston",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 13
+  },
+  {
+   "code": "mountwaddington",
+   "name": "Mount Waddington Transit",
+   "area": "Port Hardy and area",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 34
+  },
+  {
+   "code": "sunshinecoast",
+   "name": "Sunshine Coast Transit",
+   "area": "Sechelt and Gibsons",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 139
+  },
+  {
+   "code": "westkootenay",
+   "name": "West Kootenay Transit",
+   "area": "Nelson, Trail and Castlegar",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 287
+  },
+  {
+   "code": "eastkootenay",
+   "name": "East Kootenay Transit",
+   "area": "Cranbrook, Kimberley, Elk Valley and Columbia Valley",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 151
+  },
+  {
+   "code": "princerupert",
+   "name": "Prince Rupert Transit",
+   "area": "Prince Rupert and Port Edward",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 98
+  },
+  {
+   "code": "terrace",
+   "name": "Terrace Regional Transit",
+   "area": "Terrace, Kitimat, Hazeltons and Skeena",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 173
+  },
+  {
+   "code": "dawsoncreek",
+   "name": "Dawson Creek Transit",
+   "area": "Dawson Creek",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 20
+  },
+  {
+   "code": "fortstjohn",
+   "name": "Fort St. John Transit",
+   "area": "Fort St. John",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 69
+  },
+  {
+   "code": "powellriver",
+   "name": "Powell River Transit",
+   "area": "Powell River",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 78
+  },
+  {
+   "code": "smithers",
+   "name": "Smithers Transit",
+   "area": "Smithers",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 20
+  },
+  {
+   "code": "quesnel",
+   "name": "Quesnel Transit",
+   "area": "Quesnel",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 52
+  },
+  {
+   "code": "williamslake",
+   "name": "Williams Lake Transit",
+   "area": "Williams Lake",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 40
+  },
+  {
+   "code": "hundredmile",
+   "name": "100 Mile House Transit",
+   "area": "100 Mile House",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 8
+  },
+  {
+   "code": "clearwater",
+   "name": "Clearwater Transit",
+   "area": "Clearwater",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 12
+  },
+  {
+   "code": "revelstoke",
+   "name": "Revelstoke Transit",
+   "area": "Revelstoke",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 38
+  },
+  {
+   "code": "merritt",
+   "name": "Merritt Transit",
+   "area": "Merritt",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 72
+  },
+  {
+   "code": "ashcroft",
+   "name": "Ashcroft-Cache Creek-Clinton Transit",
+   "area": "Ashcroft, Cache Creek and Clinton",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 4
+  },
+  {
+   "code": "saltspring",
+   "name": "Salt Spring Island Transit",
+   "area": "Salt Spring Island",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 63
+  },
+  {
+   "code": "squamish",
+   "name": "Squamish Transit",
+   "area": "Squamish",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 147
+  },
+  {
+   "code": "whistler",
+   "name": "Whistler Transit",
+   "area": "Whistler",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 456
+  },
+  {
+   "code": "comox",
+   "name": "Comox Valley Transit",
+   "area": "Courtenay and Comox",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 265
+  },
+  {
+   "code": "pemberton",
+   "name": "Pemberton Valley Transit",
+   "area": "Pemberton",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 27
+  },
+  {
+   "code": "westcoast",
+   "name": "West Coast Transit",
+   "area": "Tofino and Ucluelet",
+   "region": "British Columbia",
+   "live": true,
+   "weekday_trips": 20
+  },
+  {
+   "code": "translink",
+   "name": "TransLink",
+   "area": "Metro Vancouver",
+   "region": "British Columbia",
+   "live": false,
+   "weekday_trips": 25706
+  },
+  {
+   "code": "regina",
+   "name": "Regina Transit",
+   "area": "Regina",
+   "region": "Saskatchewan",
+   "live": true,
+   "weekday_trips": 1280
+  },
+  {
+   "code": "saskatoon",
+   "name": "Saskatoon Transit",
+   "area": "Saskatoon",
+   "region": "Saskatchewan",
+   "live": true,
+   "weekday_trips": 2993
+  },
+  {
+   "code": "wpt",
+   "name": "Winnipeg Transit",
+   "area": "Winnipeg",
+   "region": "Manitoba",
+   "live": false,
+   "weekday_trips": 6407
+  },
+  {
+   "code": "gotransit",
+   "name": "GO Transit",
+   "area": "Greater Toronto and Hamilton Area",
+   "region": "Ontario",
+   "live": false,
+   "weekday_trips": 1790
+  },
+  {
+   "code": "hamilton",
+   "name": "Hamilton Street Railway",
+   "area": "Hamilton",
+   "region": "Ontario",
+   "live": true,
+   "weekday_trips": 4097
+  },
+  {
+   "code": "miway",
+   "name": "MiWay",
+   "area": "Mississauga",
+   "region": "Ontario",
+   "live": true,
+   "weekday_trips": 5620
+  },
+  {
+   "code": "brampton",
+   "name": "Brampton Transit",
+   "area": "Brampton",
+   "region": "Ontario",
+   "live": true,
+   "weekday_trips": 5281
+  },
+  {
+   "code": "yrt",
+   "name": "York Region Transit",
+   "area": "York Region",
+   "region": "Ontario",
+   "live": true,
+   "weekday_trips": 4744
+  },
+  {
+   "code": "grt",
+   "name": "Grand River Transit",
+   "area": "Waterloo Region",
+   "region": "Ontario",
+   "live": true,
+   "weekday_trips": 4155
+  },
+  {
+   "code": "grtion",
+   "name": "ION Light Rail",
+   "area": "Waterloo Region",
+   "region": "Ontario",
+   "live": false,
+   "weekday_trips": 196
+  },
+  {
+   "code": "windsor",
+   "name": "Transit Windsor",
+   "area": "Windsor",
+   "region": "Ontario",
+   "live": false,
+   "weekday_trips": 1213
+  },
+  {
+   "code": "laval",
+   "name": "Société de transport de Laval",
+   "area": "Laval",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 2350
+  },
+  {
+   "code": "gatineau",
+   "name": "Société de transport de l'Outaouais",
+   "area": "Gatineau",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 2531
+  },
+  {
+   "code": "rem",
+   "name": "Réseau express métropolitain",
+   "area": "Montreal",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 443
+  },
+  {
+   "code": "halifax",
+   "name": "Halifax Transit",
+   "area": "Halifax",
+   "region": "Nova Scotia",
+   "live": true,
+   "weekday_trips": 4186
+  },
+  {
+   "code": "fredericton",
+   "name": "Fredericton Transit",
+   "area": "Fredericton",
+   "region": "New Brunswick",
+   "live": false,
+   "weekday_trips": 336
+  },
+  {
+   "code": "saintjohn",
+   "name": "Saint John Transit",
+   "area": "Saint John",
+   "region": "New Brunswick",
+   "live": false,
+   "weekday_trips": 483
+  },
+  {
+   "code": "moncton",
+   "name": "Codiac Transpo",
+   "area": "Moncton, Dieppe and Riverview",
+   "region": "New Brunswick",
+   "live": false,
+   "weekday_trips": 629
+  },
+  {
+   "code": "charlottetown",
+   "name": "T3 Transit",
+   "area": "Charlottetown",
+   "region": "Prince Edward Island",
+   "live": false,
+   "weekday_trips": 347
+  },
+  {
+   "code": "stjohns",
+   "name": "Metrobus",
+   "area": "St. John's",
+   "region": "Newfoundland and Labrador",
+   "live": false,
+   "weekday_trips": 861
+  },
+  {
+   "code": "exo-trains",
+   "name": "exo trains",
+   "area": "Greater Montreal commuter rail",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 103
+  },
+  {
+   "code": "exo-citla",
+   "name": "exo Laurentides",
+   "area": "Laurentides",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 1369
+  },
+  {
+   "code": "exo-citcrc",
+   "name": "exo Chambly-Richelieu-Carignan",
+   "area": "Chambly, Richelieu and Carignan",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 445
+  },
+  {
+   "code": "exo-citpi",
+   "name": "exo La Presqu'Île",
+   "area": "Vaudreuil-Dorion and area",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 502
+  },
+  {
+   "code": "exo-citso",
+   "name": "exo Sud-Ouest",
+   "area": "Châteauguay and area",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 673
+  },
+  {
+   "code": "exo-citsv",
+   "name": "exo Sorel-Varennes",
+   "area": "Sorel-Tracy and Varennes",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 264
+  },
+  {
+   "code": "exo-citvr",
+   "name": "exo Vallée du Richelieu",
+   "area": "Vallée du Richelieu",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 308
+  },
+  {
+   "code": "exo-lrrs",
+   "name": "exo Le Richelain / Roussillon",
+   "area": "La Prairie and Roussillon",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 966
+  },
+  {
+   "code": "exo-mrclasso",
+   "name": "exo L'Assomption",
+   "area": "L'Assomption and Repentigny",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 385
+  },
+  {
+   "code": "exo-mrclm",
+   "name": "exo Terrebonne-Mascouche",
+   "area": "Terrebonne and Mascouche",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 810
+  },
+  {
+   "code": "exo-omitsju",
+   "name": "exo Sainte-Julie",
+   "area": "Sainte-Julie",
+   "region": "Quebec",
+   "live": false,
+   "weekday_trips": 357
+  }
+ ],
+ "upstream": [
+  {
+   "code": "st",
+   "name": "Puget Sound Region",
+   "area": "Puget Sound region, Washington",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "sdmts",
+   "name": "San Diego Metropolitan Transit System",
+   "area": "San Diego, California",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "nymtabus",
+   "name": "NY MTA Buses",
+   "area": "New York City, New York",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "nycsubway",
+   "name": "NYC Subway",
+   "area": "New York City, New York",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "nycferry",
+   "name": "NYC Ferry",
+   "area": "New York City, New York",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "nctd",
+   "name": "North County Transit District",
+   "area": "San Diego, California",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "wta",
+   "name": "Whatcom Transportation Authority",
+   "area": "Whatcom County, Washington",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "amtrak",
+   "name": "Amtrak",
+   "area": "Nationwide",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "wmata",
+   "name": "WMATA",
+   "area": "Washington, D.C.",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "vbb",
+   "name": "VBB",
+   "area": "Berlin",
+   "region": "Germany",
+   "live": false
+  },
+  {
+   "code": "mvg",
+   "name": "MVG",
+   "area": "Munich",
+   "region": "Germany",
+   "live": false
+  },
+  {
+   "code": "ttc",
+   "name": "Toronto Transit Commission",
+   "area": "Toronto",
+   "region": "Canada",
+   "live": true,
+   "province": "Ontario",
+   "weekday_trips": 37201
+  },
+  {
+   "code": "translink",
+   "name": "TransLink",
+   "area": "Metro Vancouver",
+   "region": "Canada",
+   "live": true,
+   "province": "British Columbia",
+   "weekday_trips": 25706
+  },
+  {
+   "code": "wpt",
+   "name": "Winnipeg Transit",
+   "area": "Winnipeg",
+   "region": "Canada",
+   "live": false,
+   "province": "Manitoba",
+   "weekday_trips": 6407
+  },
+  {
+   "code": "dart",
+   "name": "Dallas Area Rapid Transit",
+   "area": "Dallas, Texas",
+   "region": "United States",
+   "live": false
+  },
+  {
+   "code": "trimet",
+   "name": "TriMet",
+   "area": "Portland, Oregon",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "ctran",
+   "name": "C-TRAN",
+   "area": "Clark County, Washington",
+   "region": "United States",
+   "live": false
+  },
+  {
+   "code": "njtbus",
+   "name": "NJ Transit Buses",
+   "area": "New Jersey",
+   "region": "United States",
+   "live": false
+  },
+  {
+   "code": "njtrail",
+   "name": "NJ Transit Rail",
+   "area": "New Jersey",
+   "region": "United States",
+   "live": false
+  },
+  {
+   "code": "dash",
+   "name": "DASH",
+   "area": "Alexandria, Virginia",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "denver",
+   "name": "RTD Denver",
+   "area": "Denver, Colorado",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "madison",
+   "name": "City of Madison Metro",
+   "area": "Madison, Wisconsin",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "stm",
+   "name": "Société de transport de Montréal",
+   "area": "Montreal",
+   "region": "Canada",
+   "live": true,
+   "province": "Quebec",
+   "weekday_trips": 19141
+  },
+  {
+   "code": "mbta",
+   "name": "Massachusetts Bay Transportation Authority",
+   "area": "Boston, Massachusetts",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "cta",
+   "name": "Chicago Transit Authority",
+   "area": "Chicago, Illinois",
+   "region": "United States",
+   "live": false
+  },
+  {
+   "code": "ilevia",
+   "name": "Ilévia",
+   "area": "Lille",
+   "region": "France",
+   "live": true
+  },
+  {
+   "code": "rtc",
+   "name": "Réseau de transport de la Capitale",
+   "area": "Québec City",
+   "region": "Canada",
+   "live": true,
+   "province": "Quebec",
+   "weekday_trips": 4324
+  },
+  {
+   "code": "metra",
+   "name": "Metra",
+   "area": "Chicago, Illinois",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "tlc",
+   "name": "Tranvías de La Coruña",
+   "area": "La Coruña",
+   "region": "Spain",
+   "live": false
+  },
+  {
+   "code": "oct",
+   "name": "OC Transpo",
+   "area": "Ottawa",
+   "region": "Canada",
+   "live": true,
+   "province": "Ontario",
+   "weekday_trips": 8212
+  },
+  {
+   "code": "houston",
+   "name": "Houston Metro",
+   "area": "Houston, Texas",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "mcts",
+   "name": "Milwaukee County Transit System",
+   "area": "Milwaukee, Wisconsin",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "ets",
+   "name": "Edmonton Transit System",
+   "area": "Edmonton",
+   "region": "Canada",
+   "live": true,
+   "province": "Alberta",
+   "weekday_trips": 12854
+  },
+  {
+   "code": "link",
+   "name": "Link Transit",
+   "area": "Wenatchee, Washington",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "septarail",
+   "name": "SEPTA Rail",
+   "area": "Philadelphia, Pennsylvania",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "septabus",
+   "name": "SEPTA Bus",
+   "area": "Philadelphia, Pennsylvania",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "marta",
+   "name": "MARTA",
+   "area": "Atlanta, Georgia",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "pvta",
+   "name": "Pioneer Valley Transit Authority",
+   "area": "Western Massachusetts",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "vmt",
+   "name": "Valley Metro Transit",
+   "area": "Phoenix, Arizona",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "sta",
+   "name": "Spokane Transit Authority",
+   "area": "Spokane, Washington",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "msp",
+   "name": "Metro Transit",
+   "area": "Minneapolis-St. Paul, Minnesota",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "capmetro",
+   "name": "CapMetro",
+   "area": "Austin, Texas",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "mnr",
+   "name": "MTA Metro-North Railroad",
+   "area": "New York",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "lirr",
+   "name": "MTA Long Island Rail Road",
+   "area": "New York",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "cumtd",
+   "name": "Champaign-Urbana Mass Transit District",
+   "area": "Champaign, Illinois",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "mdtabus",
+   "name": "Maryland Transit Administration - Local Bus",
+   "area": "Maryland",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "mdtacbus",
+   "name": "Maryland Transit Administration - Commuter Bus",
+   "area": "Maryland",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "mdtamarc",
+   "name": "Maryland Transit Administration - MARC Train",
+   "area": "Maryland",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "mdtametro",
+   "name": "Maryland Transit Administration - Metro SubwayLink",
+   "area": "Maryland",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "mdtalr",
+   "name": "Maryland Transit Administration - Light RailLink",
+   "area": "Maryland",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "pgcthebus",
+   "name": "The Bus",
+   "area": "Prince George's County, Maryland",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "rideon",
+   "name": "Ride On",
+   "area": "Montgomery County, Maryland",
+   "region": "United States",
+   "live": false
+  },
+  {
+   "code": "rtacmd",
+   "name": "Regional Transportation Agency of Central Maryland",
+   "area": "Central Maryland",
+   "region": "United States",
+   "live": true
+  },
+  {
+   "code": "charmcity",
+   "name": "Charm City Circulator",
+   "area": "Baltimore, Maryland",
+   "region": "United States",
+   "live": true
+  }
+ ]
+}

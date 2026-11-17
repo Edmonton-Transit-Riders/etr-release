@@ -1,0 +1,21 @@
+{
+ "_how": "Hand-checked. For each train/LRT/metro route: asked the server for the next 4 departures at a mid-route stop (/schedule/<feed>:<route>,<feed>:<stop>) and counted isRealtime. ETS also checked by decoding its TripUpdates file (892 live trips, 0 on routes 021R/022R/023R). ETR feeds with no real-time URL are schedule only by config. Re-check when a feed gains or loses live data.",
+ "checked": "2026-11-15",
+ "checked_when": "Sunday morning, with rail service running",
+ "etr": {
+  "ets":        [["LRT (Capital, Metro and Valley lines)", false]],
+  "calgary":    [["CTrain LRT", true]],
+  "translink":  [["SkyTrain and West Coast Express", false]],
+  "gotransit":  [["GO trains", false]],
+  "grtion":     [["ION LRT", false]],
+  "exo-trains": [["Commuter trains", false]],
+  "rem":        [["REM light metro", false]]
+ },
+ "upstream": {
+  "ets":        [["LRT (Capital, Metro and Valley lines)", false]],
+  "translink":  [["SkyTrain", false]],
+  "ttc":        [["Streetcars", true], ["Subway: not in the schedule TJ uses", null]],
+  "stm":        [["Metro", false]],
+  "oct":        [["O-Train", false]]
+ }
+}
