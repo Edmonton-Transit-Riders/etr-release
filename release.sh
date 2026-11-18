@@ -2,8 +2,9 @@
 # ETR Transit Tracker release pipeline: build firmware, publish it to a channel,
 # and deploy the configurator + firmware to Cloudflare Pages as one site.
 #
-#   ./release.sh build   <version> <notes.md>   compile + archive a release
-#   ./release.sh promote <version> alpha|beta|stable  point a channel at a release
+#   ./release.sh build   <version> <notes.md> [<model>...]  compile + archive a release
+#                                               (models default to p25-2x1)
+#   ./release.sh promote <version> alpha|beta|stable [--model <m>]  point a channel at a release
 #   ./release.sh assemble                       build dist/ (no network writes)
 #   ./release.sh deploy                         assemble, upload, verify live
 #   ./release.sh publish                        assemble, swap into PUBLISH_DIR, verify live
@@ -12,6 +13,18 @@
 #   ./release.sh bench   <model>...             unpublished test builds per hardware model
 #   ./release.sh devcat                         rewrite the dev configurator's build catalogue
 #   ./release.sh status                         channels here vs. live site
+#
+# MODELS. p25-2x1 is the DEFAULT model and keeps the original layout for good
+# (every etr.3/etr.4 tracker has it compiled in): /firmware/manifest.json,
+# /firmware/{beta,alpha}/manifest.json, channels/<channel>, releases/<v>/*.bin.
+# Every other model lives one level down, under its own name, and its builds
+# poll ONLY that path (fleet interlock: a P2 must never be offered 2x1 firmware):
+#   /firmware/<model>/manifest.json, /firmware/<model>/{beta,alpha}/manifest.json
+#   /firmware/<model>/firmware-<v>.{factory,ota}.bin
+#   channels/<model>/<channel>, channels/<model>/history.log
+#   releases/<v>/<model>/firmware-<v>.{factory,ota}.bin + SOURCE.txt
+# The remote channel override for such a build is /firmware/<model>/device/<id>.json,
+# which nginx serves from the same devices/ directory as the 2x1's.
 #
 # Versions look like v3.3.2-etr.3: upstream's release it is based on, then
 # -etr.N, counting up forever across upstream bumps. The configurator relies on
@@ -100,7 +113,8 @@ md5() { md5sum "$1" | cut -d' ' -f1; }
 # EVERY release, since any of them can still be running in the field.
 check_settings() {
   local yaml="$1" src refs=()
-  for src in "$RELEASES"/*/SOURCE.txt; do
+  # releases/<v>/SOURCE.txt (default model) and releases/<v>/<model>/SOURCE.txt
+  for src in "$RELEASES"/*/SOURCE.txt "$RELEASES"/*/*/SOURCE.txt; do
     [ -f "$src" ] || continue
     refs+=("$(awk '/^firmware repo:/ {print $3}' "$src")=$(basename "$(dirname "$src")")")
   done
@@ -108,47 +122,114 @@ check_settings() {
     || die "settings check failed for $yaml (see above)"
 }
 
-channel_version() { [ -f "$CHANNELS/$1" ] && cat "$CHANNELS/$1" || true; }
+DEFAULT_MODEL=p25-2x1
+# Where a model's channel pointers, archived binaries, site files and update
+# address live (see MODELS at the top). The default model keeps the original,
+# unprefixed layout.
+model_channels() { if [ "${1:-$DEFAULT_MODEL}" = "$DEFAULT_MODEL" ]; then echo "$CHANNELS"; else echo "$CHANNELS/$1"; fi; }
+model_release_dir() { if [ "$2" = "$DEFAULT_MODEL" ]; then echo "$RELEASES/$1"; else echo "$RELEASES/$1/$2"; fi; }
+model_rel() { if [ "${1:-$DEFAULT_MODEL}" = "$DEFAULT_MODEL" ]; then echo "firmware"; else echo "firmware/$1"; fi; }
+# channel_version <channel> [<model>]
+channel_version() { local f; f="$(model_channels "${2:-}")/$1"; [ -f "$f" ] && cat "$f" || true; }
+# Models other than the default that have at least one channel set.
+extra_models() {
+  local m c
+  for m in "${MODEL_ORDER[@]}"; do
+    [ "$m" = "$DEFAULT_MODEL" ] && continue
+    for c in stable beta alpha; do [ -n "$(channel_version "$c" "$m")" ] && { echo "$m"; break; }; done
+  done
+}
+need_model() { [ -n "${MODEL_YAML[$1]:-}" ] || die "unknown model '$1' (models: ${!MODEL_YAML[*]})"; }
 
 cmd_build() {
   local version="${1:-}" notes="${2:-}"
   [[ "$version" =~ $VERSION_RE ]] || die "version must look like v3.3.2-etr.3"
   [ -f "$notes" ] || die "release notes file required (markdown, shown to users)"
   [ ! -e "$RELEASES/$version" ] || die "$version already exists; versions are never reused"
+  shift 2
+  local models=("$@") m
+  [ ${#models[@]} -gt 0 ] || models=("$DEFAULT_MODEL")
+  for m in "${models[@]}"; do need_model "$m"; done
   need_site_url
   repo_clean "$FIRMWARE_REPO"
   repo_clean "$COMPONENT_REPO"
-  check_settings transit-tracker.yaml
+  for m in "${models[@]}"; do check_settings "${MODEL_YAML[$m]}"; done
 
-  echo "== compiling $version against $SITE_URL"
-  "$FIRMWARE_REPO/firmware/tools/build.sh" transit-tracker.yaml \
+  local dest="$RELEASES/$version" sums=""
+  mkdir -p "$dest"
+  # Every model's build checks; on any failure (die = exit) nothing half-built
+  # is left behind under a version number that could then never be reused.
+  BUILD_DEST="$dest"
+  trap '[ -n "${BUILD_DEST:-}" ] && rm -rf "$BUILD_DEST"' EXIT
+  cp "$notes" "$dest/NOTES.md"
+  for m in "${models[@]}"; do
+    build_model "$version" "$m"
+    sums+="$(md5 "$(model_release_dir "$version" "$m")/firmware-$version.ota.bin") $m"$'\n'
+  done
+  if [ -n "$(printf '%s' "$sums" | cut -d' ' -f1 | sort | uniq -d)" ]; then
+    die "two models built byte-identical images: geometry override not applied"$'\n'"$sums"
+  fi
+  BUILD_DEST=""; trap - EXIT
+  echo
+  echo "Built $version for: ${models[*]}. Next: flash it over USB and check it (README 'Releasing'), then"
+  for m in "${models[@]}"; do
+    if [ "$m" = "$DEFAULT_MODEL" ]; then echo "  ./release.sh promote $version alpha"
+    else echo "  ./release.sh promote $version alpha --model $m"; fi
+  done
+}
+
+# Compile one model of a release into releases/<v>/ (default model) or
+# releases/<v>/<model>/, with that model's own update address baked in.
+build_model() {
+  local version="$1" model="$2"
+  local yaml="${MODEL_YAML[$model]}" name base dest
+  name="$(yaml_name "$yaml")"; [ -n "$name" ] || die "$yaml has no name: substitution"
+  base="$SITE_URL/$(model_rel "$model")"
+  dest="$(model_release_dir "$version" "$model")"
+  echo "== compiling $version for $model ($yaml) against $base"
+  "$FIRMWARE_REPO/firmware/tools/build.sh" "$yaml" \
     -s project_version "$version" \
-    -s update_base_url "$SITE_URL/firmware"
+    -s update_base_url "$base"
 
-  local out="$FIRMWARE_REPO/firmware/.esphome/build/transit-tracker/build"
-  local dest="$RELEASES/$version"
+  local out="$FIRMWARE_REPO/firmware/.esphome/build/$name/build"
   mkdir -p "$dest"
   cp "$out/firmware.factory.bin" "$dest/firmware-$version.factory.bin"
   cp "$out/firmware.ota.bin" "$dest/firmware-$version.ota.bin"
-  cp "$notes" "$dest/NOTES.md"
 
   # The build must contain what we asked for. A build that kept upstream's
   # manifest URL would turn devices into stock firmware on their next check.
   # strings goes to a file first: `strings | grep -q` under pipefail fails on a
   # MATCH, because grep exits early and strings dies of SIGPIPE.
-  local bin="$dest/firmware-$version.ota.bin" str
+  local bin="$dest/firmware-$version.ota.bin" str other
   str="$(mktemp)"; strings "$bin" > "$str"
-  grep -qxF "$version" "$str" || die "built image does not carry version $version"
-  grep -qF "$SITE_URL/firmware/manifest.json" "$str" || die "built image does not poll $SITE_URL/firmware/manifest.json"
+  grep -qxF "$version" "$str" || die "$model: built image does not carry version $version"
+  grep -qF "$base/manifest.json" "$str" || die "$model: built image does not poll $base/manifest.json"
+  grep -qF "$base/alpha/manifest.json" "$str" || die "$model: built image does not poll $base/alpha/manifest.json"
   if grep -qF "eastsideurbanism.org/firmware/manifest.json" "$str"; then
-    die "built image still polls upstream's manifest"
+    die "$model: built image still polls upstream's manifest"
   fi
+  # Fleet interlock between models. (Every image also carries
+  # $SITE_URL/firmware/manifest.json as its clock-fallback URL, which only reads
+  # the Date header, so the stable 2x1 path cannot be checked for; the beta and
+  # alpha ones can.)
+  if [ "$model" != "$DEFAULT_MODEL" ]; then
+    for other in beta alpha; do
+      grep -qF "$SITE_URL/firmware/$other/manifest.json" "$str" \
+        && die "$model: built image polls the $DEFAULT_MODEL $other manifest"
+    done
+  fi
+  for other in "${MODEL_ORDER[@]}"; do
+    [ "$other" = "$model" ] || [ "$other" = "$DEFAULT_MODEL" ] && continue
+    grep -qF "$SITE_URL/firmware/$other/" "$str" && die "$model: built image polls $other's path"
+  done
   rm -f "$str"
 
   cat > "$dest/SOURCE.txt" <<EOF
 version:        $version
+model:          $model ($yaml)
 built:          $(date -u +%Y-%m-%dT%H:%M:%SZ) on $(hostname)
 site_url:       $SITE_URL
+update_base:    $base
 firmware repo:  $(git -C "$FIRMWARE_REPO" rev-parse HEAD) ($(git -C "$FIRMWARE_REPO" rev-parse --abbrev-ref HEAD))
 component repo: $(git -C "$COMPONENT_REPO" rev-parse HEAD) ($(git -C "$COMPONENT_REPO" rev-parse --abbrev-ref HEAD))
 esphome image:  $(grep -o 'ghcr.io/esphome/esphome:[^}"]*' "$FIRMWARE_REPO/firmware/tools/build.sh" | head -1)
@@ -156,45 +237,55 @@ factory md5:    $(md5 "$dest/firmware-$version.factory.bin")
 ota md5:        $(md5 "$dest/firmware-$version.ota.bin")
 EOF
   cat "$dest/SOURCE.txt"
-  echo
-  echo "Built. Next: flash it over USB and check it (README 'Releasing'), then"
-  echo "  ./release.sh promote $version alpha"
 }
 
 cmd_promote() {
-  local version="${1:-}" channel="${2:-}"
-  [ -d "$RELEASES/$version" ] || die "no such release: $version"
+  local version="" channel="" skip="" model="$DEFAULT_MODEL"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --model) model="${2:-}"; shift 2 ;;
+      --skip-alpha|--skip-beta) skip="$1"; shift ;;
+      *) if [ -z "$version" ]; then version="$1"; elif [ -z "$channel" ]; then channel="$1"; else die "unexpected argument '$1'"; fi; shift ;;
+    esac
+  done
+  need_model "$model"
+  [ -n "$version" ] && [ -d "$RELEASES/$version" ] || die "no such release: '$version'"
+  [ -f "$(model_release_dir "$version" "$model")/firmware-$version.ota.bin" ] \
+    || die "$version was not built for $model (./release.sh build lists the models it builds)"
+  local tag=""; [ "$model" = "$DEFAULT_MODEL" ] || tag=" --model $model"
   case "$channel" in
     alpha) ;;
     beta)
       # Beta only ever receives what alpha has run. --skip-alpha is for a
       # rollback, or a build that predates the alpha stage.
-      if [ "$(channel_version alpha)" != "$version" ] && [ "${3:-}" != "--skip-alpha" ]; then
-        local a; a="$(channel_version alpha)"
-        die "$version is not the current alpha (${a:-none}). Promote to alpha first, or pass --skip-alpha for a rollback to a release that already ran."
+      if [ "$(channel_version alpha "$model")" != "$version" ] && [ "$skip" != "--skip-alpha" ]; then
+        local a; a="$(channel_version alpha "$model")"
+        die "$version is not the current $model alpha (${a:-none}). Promote to alpha first$tag, or pass --skip-alpha for a rollback to a release that already ran."
       fi
       ;;
     stable)
       # Stable only ever receives what beta has run. --skip-beta exists for a
       # rollback, where the target already ran on stable before.
-      if [ "$(channel_version beta)" != "$version" ] && [ "${3:-}" != "--skip-beta" ]; then
-        local b; b="$(channel_version beta)"
-        die "$version is not the current beta (${b:-none}). Promote to beta first, or pass --skip-beta for a rollback to a release that already ran."
+      if [ "$(channel_version beta "$model")" != "$version" ] && [ "$skip" != "--skip-beta" ]; then
+        local b; b="$(channel_version beta "$model")"
+        die "$version is not the current $model beta (${b:-none}). Promote to beta first$tag, or pass --skip-beta for a rollback to a release that already ran."
       fi
       ;;
     *) die "channel must be alpha, beta or stable" ;;
   esac
-  mkdir -p "$CHANNELS"
-  local was; was="$(channel_version "$channel")"
-  echo "$version" > "$CHANNELS/$channel"
-  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $channel ${was:-none} -> $version" >> "$CHANNELS/history.log"
-  echo "$channel: ${was:-none} -> $version. Run ./release.sh publish (or deploy, for Pages), then commit."
+  local dir; dir="$(model_channels "$model")"
+  mkdir -p "$dir"
+  local was; was="$(channel_version "$channel" "$model")"
+  echo "$version" > "$dir/$channel"
+  # Each model has its own history.log; the 2x1's is the one ttdev reads.
+  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $channel ${was:-none} -> $version" >> "$dir/history.log"
+  echo "$model $channel: ${was:-none} -> $version. Run ./release.sh publish (or deploy, for Pages), then commit."
 }
 
-write_manifest() {
-  local version="$1" file="$2"
-  local base="$SITE_URL/firmware"
-  python3 - "$version" "$base" "$(md5 "$DIST/firmware/firmware-$version.ota.bin")" > "$file" <<'PY'
+write_manifest() {  # <version> <file> [<model>]
+  local version="$1" file="$2" rel; rel="$(model_rel "${3:-}")"
+  local base="$SITE_URL/$rel"
+  python3 - "$version" "$base" "$(md5 "$DIST/$rel/firmware-$version.ota.bin")" > "$file" <<'PY'
 import json, sys
 version, base, ota_md5 = sys.argv[1:4]
 # Same shape as upstream's firmware/manifest-template.json, which is what
@@ -249,6 +340,23 @@ cmd_assemble() {
   [ -n "${beta:-$stable}" ] && write_manifest "${beta:-$stable}" "$DIST/firmware/beta/manifest.json"
   # A device on alpha with no alpha release yet follows beta (then stable).
   write_manifest "${alpha:-${beta:-$stable}}" "$DIST/firmware/alpha/manifest.json"
+  local m ms mb ma
+  for m in $(extra_models); do
+    ms="$(channel_version stable "$m")"; mb="$(channel_version beta "$m")"; ma="$(channel_version alpha "$m")"
+    mkdir -p "$DIST/firmware/$m/notes" "$DIST/firmware/$m/beta" "$DIST/firmware/$m/alpha"
+    for d in "$RELEASES"/*/; do
+      v="$(basename "$d")"
+      [ -f "$d/$m/firmware-$v.ota.bin" ] || continue
+      cp "$d/$m/firmware-$v.factory.bin" "$d/$m/firmware-$v.ota.bin" "$DIST/firmware/$m/"
+      cp "$d/NOTES.md" "$DIST/firmware/$m/notes/$v.txt"
+    done
+    # Same fallbacks as the default model, within this model only. An empty
+    # channel with nothing to fall back to gets NO manifest: a 404 installs nothing.
+    [ -n "$ms" ] && write_manifest "$ms" "$DIST/firmware/$m/manifest.json" "$m"
+    [ -n "${mb:-$ms}" ] && write_manifest "${mb:-$ms}" "$DIST/firmware/$m/beta/manifest.json" "$m"
+    write_manifest "${ma:-${mb:-$ms}}" "$DIST/firmware/$m/alpha/manifest.json" "$m"
+    echo "== $m: stable=${ms:-none} beta=${mb:-${ms:-none}} alpha=${ma:-${mb:-${ms:-none}}}"
+  done
   cp "$HERE/site/_headers" "$DIST/_headers"
   [ -f "$ETR_DEFAULTS_FILE" ] || die "ETR_DEFAULTS_FILE not found: $ETR_DEFAULTS_FILE"
   python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("categoryColors"), "no categoryColors"' "$ETR_DEFAULTS_FILE" \
@@ -264,15 +372,27 @@ verify_dist() {
 import hashlib, json, os, sys
 dist, site = sys.argv[1:3]
 errors = []
-for rel in ("firmware/manifest.json", "firmware/beta/manifest.json", "firmware/alpha/manifest.json"):
+import re
+manifests = []
+for root, _, files in os.walk(os.path.join(dist, "firmware")):
+    if "manifest.json" in files:
+        manifests.append(os.path.relpath(os.path.join(root, "manifest.json"), dist))
+for rel in sorted(manifests):
     p = os.path.join(dist, rel)
-    if not os.path.exists(p):
-        continue
+    # firmware/[beta|alpha/]manifest.json (default model) or
+    # firmware/<model>/[beta|alpha/]manifest.json; files live beside the stable one.
+    parts = rel.split("/")[1:-1]
+    if parts and parts[-1] in ("beta", "alpha"):
+        parts = parts[:-1]
+    if len(parts) > 1 or (parts and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", parts[0])):
+        errors.append(f"{rel}: unexpected manifest location"); continue
+    model = parts[0] if parts else None
+    base = site + "/firmware/" + (model + "/" if model else "")
     m = json.load(open(p))
     b = m["builds"][0]
     for url in (b["parts"][0]["path"], b["ota"]["path"], b["ota"]["release_url"]):
-        if not url.startswith(site + "/firmware/"):
-            errors.append(f"{rel}: {url} is not under {site}/firmware/")
+        if not url.startswith(base) or "/" in url[len(base):].replace("notes/", "", 1):
+            errors.append(f"{rel}: {url} is not directly under {base}")
             continue
         local = os.path.join(dist, url[len(site) + 1:])
         if not os.path.exists(local):
@@ -291,7 +411,7 @@ for page in ("index.html", "setup.html", "configure/routes.html", "404.html"):
         errors.append(f"configurator page missing: {page}")
 if errors:
     print("\n".join("  FAIL " + e for e in errors)); sys.exit(1)
-print("  dist verified: manifests resolve, md5s match, fleet paths absent")
+print(f"  dist verified: {len(manifests)} manifests resolve, md5s match, fleet paths absent")
 PY
 }
 
@@ -318,9 +438,8 @@ cmd_deploy() {
 verify_live() {
   echo "== verifying $SITE_URL"
   local ok=1 rel want got
-  for rel in manifest.json beta/manifest.json alpha/manifest.json; do
-    # Beta-only (nothing promoted to stable yet) has no stable manifest.
-    [ -f "$DIST/firmware/$rel" ] || { echo "  skip $rel (channel empty)"; continue; }
+  local rels; rels="$(cd "$DIST/firmware" && find . -name manifest.json | sed 's|^\./||' | sort)"
+  for rel in $rels; do
     want="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["version"])' "$DIST/firmware/$rel")"
     # The edge can take a few seconds to see a new deployment.
     for _ in 1 2 3 4 5 6; do
@@ -337,6 +456,16 @@ verify_live() {
   else
     echo "  FAIL $url does not match releases/$v"; ok=0
   fi
+  local m
+  for m in $(extra_models); do
+    v="$(channel_version stable "$m")"; v="${v:-$(channel_version beta "$m")}"; v="${v:-$(channel_version alpha "$m")}"
+    url="$SITE_URL/firmware/$m/firmware-$v.ota.bin"
+    if [ "$(curl -fsS "$url" | md5sum | cut -d' ' -f1)" = "$(md5 "$RELEASES/$v/$m/firmware-$v.ota.bin")" ]; then
+      echo "  ok   $url matches the archived build"
+    else
+      echo "  FAIL $url does not match releases/$v/$m"; ok=0
+    fi
+  done
   [ "$ok" = 1 ] || die "live site does not match what was deployed"
   echo "Deployed. Commit channels/ and releases/ now."
 }
@@ -406,6 +535,13 @@ cmd_status() {
   else
     echo "live:  SITE_URL not set"
   fi
+  local m
+  for m in $(extra_models); do
+    echo "$m here:  stable=$(channel_version stable "$m")  beta=$(channel_version beta "$m")  alpha=$(channel_version alpha "$m")"
+    for rel in manifest.json beta/manifest.json alpha/manifest.json; do
+      echo "$m live:  $rel = $(curl -fsS "$SITE_URL/firmware/$m/$rel" 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin)["version"])' 2>/dev/null || echo none)"
+    done
+  done
   echo "releases: $(ls "$RELEASES" 2>/dev/null | tr '\n' ' ')"
 }
 
@@ -469,8 +605,17 @@ here, site, stable, beta, alpha = sys.argv[1:6]
 rest = sys.argv[6:]
 models = [{"id": rest[i], "label": rest[i + 1], "note": rest[i + 2]} for i in range(0, len(rest), 3)]
 builds = []
-# Only p25-2x1 is on the channel today. When another model joins, its stable
-# and beta come from its own manifest path, and this grows a per-model lookup.
+# p25-2x1's channels are channels/<kind>; every other model's are
+# channels/<model>/<kind>, served from /firmware/<model>/.
+for m in models:
+    if m["id"] == "p25-2x1":
+        continue
+    for kind in ("stable", "beta", "alpha"):
+        f = os.path.join(here, "channels", m["id"], kind)
+        v = open(f).read().strip() if os.path.exists(f) else ""
+        if v:
+            builds.append({"model": m["id"], "kind": kind, "version": v,
+                           "factoryBinUrl": f"{site}/firmware/{m['id']}/firmware-{v}.factory.bin", "built": None})
 for kind, v in (("stable", stable), ("beta", beta)):
     if v:
         builds.append({"model": "p25-2x1", "kind": kind, "version": v,

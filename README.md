@@ -186,7 +186,7 @@ Panel geometry is compiled in, so each hardware model is its own binary:
 | `p25-2x1` | `transit-tracker.yaml` | Released (the channel today). Also the double-sided sign: its faces are wired in parallel, so the controller sees one 2x1. |
 | `p25-2x2` | `transit-tracker-p25-2x2.yaml` | Bench |
 | `p2-192x64` | `transit-tracker-p2.yaml` | Bench. Its colour swizzle depends on chain order and panel supplier. |
-| `p2-128x64` | `transit-tracker-p2-128x64.yaml` | Bench |
+| `p2-128x64` | `transit-tracker-p2-128x64.yaml` | Bench. Joins the channel with etr.7 (Mike, 2026-11-18). |
 
 `./release.sh bench <model>...` builds any of them into `bench/<model>/`
 (gitignored, never published), versioned `bench-<model>-<firmware sha>`. Bench
@@ -202,10 +202,46 @@ tailnet-only at https://piccadilly.gibbon-walleye.ts.net:8224 (USB flashing)
 and http://piccadilly:8225 (configuring trackers over the LAN). Its /setup
 offers a model picker, then only that model's builds.
 
-When a model joins the channel it gets its own manifest at
-`/firmware/<model>/manifest.json` (never a bare `2x1`/`2x2`/`2x3` path: see
-"Rules that keep devices safe"). `p25-2x1` keeps `/firmware/manifest.json`
-forever, because etr.3 and later have it compiled in.
+#### Releasing another model (since 2026-11-18)
+
+`p25-2x1` is the default model and keeps the original layout forever, because
+etr.3 and later have it compiled in: `/firmware/[beta/|alpha/]manifest.json`,
+`channels/<channel>`, `releases/<v>/firmware-<v>.*.bin`. Every other model sits
+one level down under its own name (never a bare `2x1`/`2x2`/`2x3`: see "Rules
+that keep devices safe"):
+
+| | p25-2x1 | any other model, e.g. `p2-128x64` |
+|---|---|---|
+| update address baked in | `$SITE_URL/firmware` | `$SITE_URL/firmware/p2-128x64` |
+| manifests | `/firmware/[beta/\|alpha/]manifest.json` | `/firmware/p2-128x64/[beta/\|alpha/]manifest.json` |
+| binaries | `/firmware/firmware-<v>.*.bin` | `/firmware/p2-128x64/firmware-<v>.*.bin` |
+| channel pointers | `channels/<channel>` | `channels/p2-128x64/<channel>` (+ its own `history.log`) |
+| archive | `releases/<v>/` | `releases/<v>/p2-128x64/` (+ its own `SOURCE.txt`) |
+| remote override | `/firmware/device/<id>.json` | `/firmware/p2-128x64/device/<id>.json` (same files) |
+
+```sh
+./release.sh build v3.3.2-etr.7 notes.md p25-2x1 p2-128x64   # no models = p25-2x1 only
+./release.sh promote v3.3.2-etr.7 alpha                        # the 2x1
+./release.sh promote v3.3.2-etr.7 alpha --model p2-128x64      # the P2, separately
+./release.sh publish
+```
+
+- A release is built for the models listed, from ONE commit, with ONE set of
+  notes. Each model's image must poll its own path and none of the others'
+  (the build checks the strings), and no two models may come out identical.
+  A model cannot be added to a release later: versions are never reused.
+- Each model moves through alpha -> beta -> stable on its own; the gates
+  (`--skip-alpha`, `--skip-beta`) apply per model.
+- A model with no channel set publishes nothing. A channel with nothing to
+  fall back to (e.g. P2 beta/stable while only its alpha is set) gets no
+  manifest, and a 404 installs nothing.
+- `devcat` lists each model's channel builds for the dev configurator.
+- **Not yet per-model:** the ttdev release log (devsite/build.py lists the 2x1
+  files only) and ttdash's channel pills (they compare against the 2x1
+  channels). Neither affects what a device installs.
+- The public configurator host keeps only the 2x1 manifests (its setup page
+  offers no other model). nginx serves the per-model paths on the updates host
+  only (docker/web 8fc32bb).
 
 ### The development site (ttdev)
 
