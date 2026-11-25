@@ -422,6 +422,10 @@ footer p{margin:4px 0}
 #map .maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:var(--panel2)}
 #map .maplibregl-popup-close-button{color:var(--muted);font-size:20px;width:28px;height:28px;right:2px;top:2px}
 #map .maplibregl-popup-close-button:hover{color:var(--text);background:transparent}
+#map .etr-skin-ctrl{display:flex}
+#map .etr-skin-ctrl .etr-skin-btn{width:auto;height:29px;padding:0 10px;font:600 12px system-ui,sans-serif;color:#27368f}
+#map .etr-skin-ctrl .etr-skin-btn+.etr-skin-btn{border-top:0;border-left:1px solid #ddd}
+#map .maplibregl-ctrl.etr-skin-ctrl .etr-skin-btn[aria-pressed="true"]{background:#27368f;color:#fff}
 #map .addr{color:var(--muted);font-size:.84rem;margin-top:2px}
 .dir{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .dir a{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:#0b0d1a;color:var(--text);text-decoration:none;font-size:.82rem;white-space:nowrap}
@@ -925,6 +929,8 @@ ETR runs its own, using TJ Horner’s <a href="https://github.com/tjhorner/trans
     # "ETR public", name + address + coordinates only). The list works without
     # the map. Part of the overview since 2026-11-12 (/map 301s to /#where);
     # nginx gives / and /index.html a CSP that allows cdnjs + tiles.
+    with open(os.path.join(HERE, "etr-basemap.js")) as f:
+        basemap_js = f.read()
     where = f"""<h2 id="where">Where to see one</h2>
 <p class="lede">These businesses and organizations host an Edmonton Transit Riders Transit Tracker where the public can see it.
 Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#business">Tell us you'd like to host one</a>.</p>
@@ -933,6 +939,7 @@ Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#
 <ul class="sites" id="sites"><li class="muted">Loading locations…</li></ul>
 <p class="muted small">Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by <a href="https://openfreemap.org">OpenFreeMap</a>.</p>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js" integrity="sha384-KKgyz2mG25bKJ1O2PyqTJPlAF8Kw2BpDmsLTNBXslICOBvhTAyF5F0XhLWF2ZovY" crossorigin="anonymous"></script>
+<script>{basemap_js}</script>
 <script>
 (function(){{
   var PIN={json.dumps(icon("geo-alt-fill"))}, APPLE={json.dumps(icon("apple"))}, GOOGLE={json.dumps(icon("google"))};
@@ -951,9 +958,11 @@ Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#
   }}
   var list=document.getElementById('sites'), map=null, markers=[];
   try{{
-    map=new maplibregl.Map({{container:'map',style:'https://tiles.openfreemap.org/styles/dark',
+    // Same basemap + Day|Night control as the fleet dashboard (etr-basemap.js).
+    map=new maplibregl.Map({{container:'map',style:ETRBasemap.placeholder(ETRBasemap.initialSkin('ttdev-skin','day')),
       center:[-113.4938,53.5461],zoom:11,attributionControl:{{compact:true}},cooperativeGestures:true}});
     map.addControl(new maplibregl.NavigationControl({{showCompass:false}}),'top-right');
+    ETRBasemap.attach(map,{{storageKey:'ttdev-skin',initial:'day'}});
   }}catch(e){{document.getElementById('map').hidden=true;map=null;}}
   function popup(s){{
     var d=document.createElement('div'), b=document.createElement('strong'); b.textContent=s.name; d.appendChild(b);
