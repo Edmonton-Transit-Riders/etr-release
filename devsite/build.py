@@ -412,6 +412,7 @@ ol.steps{padding-left:1.3em}ol.steps li{margin:6px 0}
 footer{border-top:1px solid var(--line);margin-top:30px}
 footer .in{max-width:980px;margin:0 auto;padding:18px 16px 28px;color:var(--muted);font-size:.84rem}
 footer p{margin:4px 0}
+footer p.ack{margin:0 0 12px;max-width:72ch;line-height:1.5}
 #map{height:440px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:14px 0}
 .mk{width:16px;height:16px;border-radius:50%;background:var(--etr);border:2px solid #fff;box-shadow:0 0 0 4px rgba(91,140,255,.35),0 0 12px var(--etr);cursor:pointer;padding:0}
 #map .maplibregl-popup-content{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px 30px 12px 14px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)}
@@ -499,6 +500,7 @@ def page(name, title, body, counts_js=False):
 </main>
 <footer><div class="in">
   <p>{credits}</p>
+  <p class="ack">Thankful to reside, ride, work and play in ᐊᒥᐢᑿᒌᐚᐢᑲᐦᐃᑲᐣ (Amiskwacîwâskahikan). We acknowledge that we are on the traditional lands, referred to as Treaty 6 Territory and that the City of Edmonton and all the people here are beneficiaries of this peace and friendship treaty. Only through learning can we move forward in truth and reconciliation, and to a better future together.</p>
   <div class="links small">{"".join(extra)}</div>
 </div></footer>
 {COUNTS_JS if counts_js else ""}
