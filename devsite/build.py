@@ -509,6 +509,58 @@ def page(name, title, body, counts_js=False):
 """
 
 
+EMBED_CSS = """
+:root.light{color-scheme:light;--bg:transparent;--panel:#f4f6fc;--panel2:#fff;--line:#d9ddef;--text:#1b2040;--muted:#5b6285;--etr:#2346c8}
+:root.light .dir a{background:#fff}
+:root.light .lede{color:var(--text)}
+:root.light a{color:var(--etr)}
+:root.light .dir a{color:var(--text)}
+:root.light .dir a:hover,:root.light .dir a:focus-visible{color:#1b2668}
+:root.light .mk{box-shadow:0 0 0 4px rgba(35,70,200,.25),0 0 10px rgba(35,70,200,.5)}
+html,body{background:var(--bg)}
+body{margin:0}
+main.embed{max-width:none;margin:0;padding:2px 2px 8px}
+main.embed h2{margin-top:0}
+"""
+
+
+def embed_page(where):
+    """Stand-alone "Where to see one" for an iframe (see /embed/where above)."""
+    body = where.replace('<a href="https://waitlist.', '<a target="_top" href="https://waitlist.', 1)
+    return f"""<!doctype html>
+<html lang="en-CA" class="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Where to see a Transit Tracker · Edmonton Transit Riders</title>
+<script>(function(){{var q=new URLSearchParams(location.search),r=document.documentElement;
+if(q.get('theme')==='dark')r.className='';
+if(q.get('heading')==='0')r.setAttribute('data-noheading','');}})();</script>
+<style>{CSS}{EMBED_CSS}[data-noheading] #where{{display:none}}</style>
+</head>
+<body>
+<main class="embed">
+{body}
+</main>
+<script>
+// Tell the WordPress page how tall this is, so its iframe needs no scrollbar.
+(function(){{
+  var last=0;
+  // Measure the content, not the document: inside an iframe the document is
+  // never shorter than the frame, so it could grow but never shrink.
+  var main=document.querySelector('main.embed');
+  function send(){{var h=Math.ceil(main.offsetTop+main.offsetHeight+4);
+    if(h!==last){{last=h;parent.postMessage({{etrEmbed:'where',height:h}},'*');}}}}
+  if(window.ResizeObserver)new ResizeObserver(send).observe(main);
+  window.addEventListener('load',send); setTimeout(send,1500);
+}})();
+</script>
+</body>
+</html>
+"""
+
+
 # Fills the "connected now" card from /live/counts.json (written each minute by
 # the fleet collector). Only totals per firmware version, never a device.
 COUNTS_JS = """<script>
@@ -1021,6 +1073,16 @@ Want one at your location? <a href="https://waitlist.edmontontransitriders.org/#
     for name, (title, body, js) in pages.items():
         with open(os.path.join(out, f"{name}.html"), "w") as f:
             f.write(page(name, title, body, counts_js=js))
+    # /embed/where (2026-12-07, Mike: "an embedded option to put the 'Where to
+    # see one' section ... on the WordPress editor" for
+    # edmontontransitriders.org/transittracker/). The SAME section as the
+    # overview, alone, for an <iframe>: light theme by default (?theme=dark),
+    # ?heading=0 drops the h2, links open outside the frame, and the page posts
+    # its height to the parent so the iframe can fit it. nginx gives this path
+    # its own CSP: frame-ancestors edmontontransitriders.org only.
+    os.makedirs(os.path.join(out, "embed"), exist_ok=True)
+    with open(os.path.join(out, "embed", "where.html"), "w") as f:
+        f.write(embed_page(where))
     for asset in ("etr-logo.svg", "favicon.svg"):
         shutil.copy(os.path.join(HERE, asset), out)
     shutil.copytree(os.path.join(HERE, "print"), os.path.join(out, "print"))
