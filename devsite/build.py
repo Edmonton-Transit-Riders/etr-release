@@ -288,7 +288,7 @@ fits, then print the plate. A failed 10-frame plate costs about 36 hours of prin
 the frame needs a lot of support.</p>
 
 <h2 id="wood">Wood-frame version</h2>
-<p>Max Amerongen’s version: a printed tray for the same two 64×32 P2.5 panels that sits inside a wooden picture frame,
+<p>A design by <a href="https://www.instagram.com/mamerong/">Max Amerongen</a>: a printed tray for the same two 64×32 P2.5 panels that sits inside a wooden picture frame,
 with the wood as the bezel. About 202 × 115 × 22 mm. ETR’s copy has the wire channel 6 mm deeper and is reinforced.</p>
 <div class="grid">{wood_card()}</div>
 <p class="small">Also in ETR’s shared folder:
@@ -354,7 +354,7 @@ print at about the same speed as the rest.</p>
 
 <h2>Credits</h2>
 <p class="small">Based on the Transit Tracker frame by <a href="https://github.com/EastsideUrbanism/transit-tracker">Eastside Urbanism</a>,
-used with their permission. Thickened one-piece residential version by Mike Kunicki. Wood-frame version by Max Amerongen.</p>
+used with their permission. Thickened one-piece residential version by Mike Kunicki. Wood-frame version by <a href="https://www.instagram.com/mamerong/">Max Amerongen</a>.</p>
 """
 COMPONENT_NAMES = {"firmware": "Firmware", "configurator": "Configurator", "feeds": "Feeds"}
 STATUS_LABEL = {"stable": "Stable", "beta": "Beta", "alpha": "Alpha", "superseded": "Superseded",
