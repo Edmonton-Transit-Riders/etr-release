@@ -239,6 +239,27 @@ PRINT_FILES = [
 ]
 
 
+WOOD_FILE = ("etr-wood-frame-2x1_single.stl", "Wood-frame tray, one (STL)",
+             "One printed tray. Fit it to your picture frame’s opening before printing a batch.", "Printed and fitted")
+WOOD_DRIVE_URL = "https://drive.google.com/drive/folders/1hn8VPIz-Wa0pfesDLg7m1XYY-Lhf7lv0"
+
+
+def file_card(fn, label, desc, status):
+    p = os.path.join(HERE, "print", fn)
+    size = os.path.getsize(p) / 1e6
+    pill = f' <span class="pill">{esc(status)}</span>' if status else ""
+    return f"""<div class="card">
+<div class="k">{icon("download")} {esc(fn.rsplit(".", 1)[1].upper())} · {size:.1f} MB</div>
+<h3 style="margin:4px 0"><a href="/print/{esc(fn)}" download>{esc(label)}</a>{pill}</h3>
+<p class="small" style="margin:4px 0">{esc(desc)}</p>
+<details><summary>SHA-256</summary><code>{sha256(p)}</code></details>
+</div>"""
+
+
+def wood_card():
+    return file_card(*WOOD_FILE)
+
+
 def print_body():
     rows = []
     for fn, label, desc, status in PRINT_FILES:
@@ -265,6 +286,13 @@ fits, then print the plate. A failed 10-frame plate costs about 36 hours of prin
 <div class="grid">{"".join(rows)}</div>
 <p class="small muted">Leave the frames standing the way they are in the file. Don’t use auto-orient or “lay on face”: lying flat,
 the frame needs a lot of support.</p>
+
+<h2 id="wood">Wood-frame version</h2>
+<p>Max Amerongen’s version: a printed tray for the same two 64×32 P2.5 panels that sits inside a wooden picture frame,
+with the wood as the bezel. About 202 × 115 × 22 mm. ETR’s copy has the wire channel 6 mm deeper and is reinforced.</p>
+<div class="grid">{wood_card()}</div>
+<p class="small">Also in ETR’s shared folder:
+<a href="{WOOD_DRIVE_URL}">3D Print Files – Wood 2×1 on Google Drive</a>.</p>
 
 <h2>Which file for your printer</h2>
 <dl class="facts">
